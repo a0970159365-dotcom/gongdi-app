@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>石御石材工程管理系統（測試版）</title>
 <!-- ══ 版本標記 ══ 每次部署都要同步更新根目錄 version.json 的 apps.portal（部署前跑 scripts/check-version.js 會自動核對，不一致會擋下） -->
-<script>window.APP_VERSION='2026-11-26.1';window.APP_KEY='portal';</script>
+<script>window.APP_VERSION='2026-12-01.1';window.APP_KEY='portal';</script>
 <style>
 :root{
   --primary:#1a3a5c;--primary-l:#2563aa;--primary-d:#0f2440;
@@ -228,6 +228,11 @@ nav{background:var(--primary);min-height:56px;display:flex;align-items:center;pa
 .data-card.role-tbl table{min-width:1500px}
 /* 員工表 2026-09-11 變 9 欄，跟著加寬 */
 .data-card.emp-tbl table{min-width:1080px}
+/* 員工表標題可以點來排序（2026-12-01）：全部掛在 .emp-tbl 底下 */
+.emp-tbl th.srt{cursor:pointer;user-select:none;white-space:nowrap}
+.emp-tbl th.srt:hover{text-decoration:underline;text-underline-offset:3px}
+.emp-tbl th.srt.on{color:#2563eb}
+.emp-tbl th.srt .srt-ar{display:inline-block;width:12px;margin-left:3px;font-size:10px}
 /* 角色類型那一欄底下還有一行描述文字，要讓它換行而不是把欄位撐開。
    2026-09-11 第三輪：欄序改成 序號／部門名稱／職務名稱／角色類型 → 它變成第 4 欄。 */
 .data-card.role-tbl td:nth-child(4){white-space:normal}
@@ -242,6 +247,12 @@ nav{background:var(--primary);min-height:56px;display:flex;align-items:center;pa
 .jobchk label:hover{border-color:var(--primary);background:#f8fafc}
 .jobchk label:has(input:checked){border-color:var(--primary);background:#eef4fb;font-weight:700;color:var(--primary-d,#0f2440)}
 .jobchk input{cursor:pointer;width:14px;height:14px;margin:0}
+/* 自訂職務（2026-12-01 她選乙＋Q1～Q3 甲）：✕ 刪除鈕、新增列。全部掛在 .jobchk／.jobadd 底下 */
+.jobchk .jt-del{border:none;background:none;color:var(--danger,#dc2626);font-size:12px;line-height:1;padding:0 0 0 2px;cursor:pointer;font-weight:700}
+.jobchk .jt-del:hover{color:#991b1b}
+.jobadd{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.jobadd input{flex:1 1 180px;min-width:0}
+.jobadd button{flex:none;white-space:nowrap}
 .emp-code{font-size:13px;font-weight:800;letter-spacing:.6px;padding:3px 10px}
 table{width:100%;border-collapse:collapse}
 thead{background:var(--bg)}
@@ -480,6 +491,7 @@ select.fi{cursor:pointer}
 .tier-b b{display:block;font-size:14.5px}
 .tier-b span{font-size:11.5px;color:#64748b;display:block;line-height:1.5}
 .rolelist{display:grid;grid-template-columns:1fr;gap:7px;margin:0 0 10px}
+.role-pick-note{background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.6;margin:0 0 10px}
 @media(min-width:640px){.rolelist{grid-template-columns:1fr 1fr}}
 .rolelist button{border:1px solid var(--line,#e2e8f0);border-radius:9px;padding:9px 12px;font:inherit;
   font-size:13.5px;background:#fff;display:flex;gap:9px;align-items:center;cursor:pointer;
@@ -821,11 +833,12 @@ footer .ver{color:var(--text-light);margin-top:4px;font-size:11px}
               <!-- 2026-09-11：部門→部門名稱、權限角色→角色類型（兩頁統一用「類型」）、新增職務名稱。
                    欄序照她第二輪指定：序號 → 角色類型 → 部門名稱 → 職務名稱。
                    姓名與員工編號給足寬度並加粗 —— 這兩格是找人時真正在看的。 -->
-              <th style="width:160px">部門名稱</th>
-              <th style="width:110px">職務名稱</th>
-              <th style="width:200px">角色類型</th>
-              <th style="width:120px">姓名</th>
-              <th style="width:126px">員工編號</th>
+              <!-- 2026-12-01 她 Q1 甲：這五欄的標題可以點，點哪欄就照哪欄排、再點一次反過來；一打開＝依部門名稱（Q2 甲 照部門表順序） -->
+              <th style="width:160px" class="srt" data-sk="dept" onclick="empSortBy('dept')">部門名稱<span class="srt-ar"></span></th>
+              <th style="width:110px" class="srt" data-sk="job" onclick="empSortBy('job')">職務名稱<span class="srt-ar"></span></th>
+              <th style="width:200px" class="srt" data-sk="role" onclick="empSortBy('role')">角色類型<span class="srt-ar"></span></th>
+              <th style="width:120px" class="srt" data-sk="name" onclick="empSortBy('name')">姓名<span class="srt-ar"></span></th>
+              <th style="width:126px" class="srt" data-sk="code" onclick="empSortBy('code')">員工編號<span class="srt-ar"></span></th>
               <th style="width:116px">可用系統</th>
               <th style="width:104px">密碼</th>
               <th style="text-align:right;width:140px">操作</th>
@@ -1081,6 +1094,8 @@ footer .ver{color:var(--text-light);margin-top:4px;font-size:11px}
         <div class="rb-m rb-pad">
           <div class="rb-lead">先選左邊的分類，再從這裡挑一個角色 — 挑完會自動帶出預設權限，每一項都還可以改</div>
           <div class="rolelist" id="role-pick"></div>
+          <!-- 2026-12-02：新增時點到已建立的角色 → 切成編輯，這裡講一聲 -->
+          <div id="role-pick-note" class="role-pick-note" style="display:none" role="status"></div>
           <select class="fi" id="role-name-sel" onchange="onRoleNamePresetChange()" style="display:none">
             <option value="">請選擇</option>
             <option value="__custom__">＋ 其他（自訂名稱）</option>
@@ -1101,6 +1116,11 @@ footer .ver{color:var(--text-light);margin-top:4px;font-size:11px}
         <div class="rb-m rb-pad">
           <div class="rb-lead">勾選這個角色可以配哪些職務 — 員工那一頁就只會出現勾起來的這幾個</div>
           <div class="jobchk" id="role-jobtitles"></div>
+          <!-- 2026-12-01 她選乙：職務名稱可以自己新增（全部角色共用、✕ 可刪、排在預設職務後面） -->
+          <div class="jobadd">
+            <input class="fi" id="role-jt-new" placeholder="輸入新的職務，例如：助理設計師" maxlength="20" onkeydown="if(event.key==='Enter'){event.preventDefault();addRoleJobTitle()}">
+            <button type="button" class="btn btn-secondary btn-sm" id="role-jt-add" onclick="addRoleJobTitle()">＋ 新增職務</button>
+          </div>
           <div class="hint" id="role-jobtitles-hint" style="margin-top:8px"></div>
         </div>
       </div>
@@ -3194,7 +3214,9 @@ function renderEmps() {
      職級優先 —— 全公司的員工排一起、主管排一起，同一層之內才照部門。
      與權限總覽（依員工）共用 sortEmpsByTier，兩邊不會再各排各的。
      ⚠️ 只影響顯示，不動 S.employees 本身的順序。 */
-  const _sorted = sortEmpsByTier(S.employees);
+  /* 2026-12-01 她 Q1 甲：改成「點標題排序」，一打開依部門名稱（權限總覽照舊用 sortEmpsByTier） */
+  const _sorted = sortEmpsForTable(S.employees);
+  paintEmpSortHead();
   tbody.innerHTML = _sorted.map((e, idx) => {
     const r = getRole(e.roleId);
     const roleCell = r
@@ -3665,7 +3687,8 @@ function jobTitlesForRole(roleId){
      勾選的順序不管，一律照 JOB_TITLES 的高低排，兩邊看起來才一致。 */
   if (r && Array.isArray(r.jobTitles) && r.jobTitles.length) {
     return JOB_TITLES.filter(function(t){ return r.jobTitles.indexOf(t) >= 0; })
-      .concat(r.jobTitles.filter(function(t){ return JOB_TITLES.indexOf(t) < 0; }));
+      .concat(r.jobTitles.filter(function(t){ return JOB_TITLES.indexOf(t) < 0; })
+        .sort(function(a, b){ return jobTitleRank(a) - jobTitleRank(b); }));   // 自訂職務照共用清單的先後（12-01）
   }
   /* 沒勾 ＝ 不限制 → 照角色所屬的組別自動給 */
   const t = r ? roleTierOf(r.name) : null;
@@ -3695,6 +3718,63 @@ function sortEmpsByTier(list){
   });
 }
 
+/* ── 員工管理表：點標題排序（2026-12-01 她 Q1 甲、Q2 甲）──────────────
+ * 可以點：部門名稱、職務名稱、角色類型、姓名、員工編號；再點同一欄 ▲ ↔ ▼。
+ * 一打開＝部門名稱 ▲；部門先後照第 ① 步部門表的順序（Q2 甲），不是筆畫。
+ * 主要那一欄相同時，一律再照「部門 → 分層 → 姓名」（跟以前一樣的分層順序）。
+ * 空白（沒部門、沒職務、沒角色、沒編號）不管正反都排最後。
+ * 這台電腦記住上次點的欄位（localStorage，讀不到就用預設）。 */
+var EMP_SORT_KEYS = ['dept', 'job', 'role', 'name', 'code'];
+var _empSort = { key: 'dept', dir: 1 };
+try {
+  const _v = JSON.parse(localStorage.getItem('portal_emp_sort') || 'null');
+  if (_v && EMP_SORT_KEYS.indexOf(_v.key) >= 0) _empSort = { key: _v.key, dir: _v.dir === -1 ? -1 : 1 };
+} catch (e) {}
+function empSortBy(key){
+  if (EMP_SORT_KEYS.indexOf(key) < 0) return;
+  _empSort = (_empSort.key === key) ? { key: key, dir: -_empSort.dir } : { key: key, dir: 1 };
+  try { localStorage.setItem('portal_emp_sort', JSON.stringify(_empSort)); } catch (e) {}
+  renderEmps();
+}
+function paintEmpSortHead(){
+  document.querySelectorAll('.emp-tbl th.srt').forEach(function(th){
+    const on = th.getAttribute('data-sk') === _empSort.key;
+    th.classList.toggle('on', on);
+    th.setAttribute('aria-sort', on ? (_empSort.dir > 0 ? 'ascending' : 'descending') : 'none');
+    const ar = th.querySelector('.srt-ar');
+    if (ar) ar.textContent = on ? (_empSort.dir > 0 ? '▲' : '▼') : '';
+  });
+}
+function sortEmpsForTable(list){
+  const zh = function(a, b){ return String(a).localeCompare(String(b), 'zh-Hant', { numeric: true }); };
+  /* 每一欄的主要比較值：null ＝ 空白（排最後） */
+  const prim = function(e, k){
+    if (k === 'dept') { const v = empSortKey(e).dept; return v === 999 ? (e.dept ? 998 : null) : v; }
+    if (k === 'job')  { if (!e.jobTitle) return null; return jobTitleRank(e.jobTitle); }   // 預設 7 個 → 自訂（12-01 Q3 甲）→ 都不在的 1000
+    if (k === 'role') { const r = getRole(e.roleId); if (!r) return null; return empSortKey(e).tier * 1000; }
+    if (k === 'name') return e.name ? String(e.name) : null;
+    if (k === 'code') return e.code ? String(e.code) : null;
+    return null;
+  };
+  const k = _empSort.key, dir = _empSort.dir;
+  return list.slice().sort(function(a, b){
+    const pa = prim(a, k), pb = prim(b, k);
+    if (pa === null && pb !== null) return 1;
+    if (pb === null && pa !== null) return -1;
+    let c = 0;
+    if (pa !== null && pb !== null) {
+      c = (typeof pa === 'number' && typeof pb === 'number') ? pa - pb : zh(pa, pb);
+      /* 同一個分層裡照角色名稱分開（同角色的人排在一起）；不在預設清單的職務照字排 */
+      if (!c && k === 'role') c = zh((getRole(a.roleId) || {}).name || '', (getRole(b.roleId) || {}).name || '');
+      if (!c && k === 'job' && pa === 1000) c = zh(a.jobTitle, b.jobTitle);
+      /* 不在部門表裡的部門照字排 */
+      if (!c && k === 'dept' && pa === 998) c = zh(a.dept, b.dept);
+    }
+    if (c) return c * dir;
+    const ka = empSortKey(a), kb = empSortKey(b);
+    return ka.dept - kb.dept || ka.tier - kb.tier || zh(ka.name, kb.name);
+  });
+}
 /* 這個角色屬於哪一組（找不到就回 null —— 自訂名稱的角色不強迫歸組） */
 function roleTierOf(name){
   for (var i = 0; i < ROLE_TIERS.length; i++)
@@ -3747,7 +3827,23 @@ function renderRolePick() {
       + '<span class="cnt">' + (exists ? (n + ' 位') : '尚未建立') + '</span></button>';
   }).join('');
 }
+/* 2026-12-02 她 Q1 甲：「＋ 新增角色」裡點到**已經建立過**的角色 → 自動切換成「編輯那個角色」，帶入它現在的設定。
+ * 以前只換名字、還是新增模式 → 存檔才跳「角色名稱已存在」（她 12-02 加職務時就卡在這）。
+ * 只管新增模式；編輯模式照舊。 */
+function rolePickNote(msg) {
+  const el = $('role-pick-note'); if (!el) return;
+  el.textContent = msg || '';
+  el.style.display = msg ? '' : 'none';
+}
 function rolePickTo(nm) {
+  if (!S.editRoleId) {
+    const ex = S.roles.filter(function(r){ return r.name === nm; })[0];
+    if (ex) {
+      editRole(ex.id);
+      rolePickNote('「' + nm + '」已經建立過了 → 已切換成「編輯角色」，下面帶入它現在的設定');
+      return;
+    }
+  }
   $('role-name-sel').innerHTML = '<option value="' + esc(nm) + '" selected>' + esc(nm) + '</option>'
     + '<option value="__custom__">＋ 其他（自訂名稱）</option>';
   $('role-name').style.display = 'none';
@@ -3833,21 +3929,90 @@ function jobTitleGroupsForTier(key){
   if (key === 'mgr')   return [['👔 主管', JOB_TITLES_MGR]];
   return [['👔 主管', JOB_TITLES_MGR], ['👤 員工', JOB_TITLES_STAFF]];
 }
+/* ── 自訂職務（2026-12-01 她選乙；Q1 甲 全部角色共用、Q2 甲 ✕ 刪除（有人用不給刪）、Q3 甲 排在預設後面）──
+ * 不另開雲端欄位：自訂職務就存在各角色的 jobTitles 裡（原本就允許不在 JOB_TITLES 的值）。
+ * 「共用清單」＝所有角色 jobTitles 裡不是預設職務的，照角色順序、先出現的在前（新加的會接在最後）。
+ * 視窗裡剛加、還沒存的放 _roleJobExtra（按取消就沒了）。
+ * ⚠️ 以前 renderRoleJobTitles 只畫預設兩組 → 角色存著的自訂職務一編輯再存就被洗掉；現在一起畫出來。 */
+var _roleJobExtra = [];
+function customJobTitles(){
+  const out = [];
+  (S.roles || []).forEach(function(r){
+    (Array.isArray(r && r.jobTitles) ? r.jobTitles : []).forEach(function(t){
+      t = String(t || '').trim();
+      if (t && JOB_TITLES.indexOf(t) < 0 && out.indexOf(t) < 0) out.push(t);
+    });
+  });
+  return out;
+}
+/* 員工表「職務名稱」排序、員工下拉都照這個先後：預設 7 個 → 自訂（Q3 甲） */
+function jobTitleRank(t){
+  const i = JOB_TITLES.indexOf(t);
+  if (i >= 0) return i;
+  const j = customJobTitles().indexOf(t);
+  return j >= 0 ? JOB_TITLES.length + j : 1000;
+}
 function renderRoleJobTitles(checked){
   const box = $('role-jobtitles');
   if (!box) return;
   const on = Array.isArray(checked) ? checked : [];
   /* _roleTier ＝ 第 2 項現在選到哪一組（點左邊的分類鈕會變） */
   const groups = jobTitleGroupsForTier(typeof _roleTier !== 'undefined' ? _roleTier : '');
+  const chk = function(t, del){
+    return '<label><input type="checkbox" value="' + esc(t) + '"'
+         + (on.indexOf(t) >= 0 ? ' checked' : '') + ' onchange="onRoleJobTitleChange()">'
+         + esc(t)
+         + (del ? '<button type="button" class="jt-del" title="刪除「' + esc(t) + '」這個職務（所有角色一起拿掉）" data-jt="' + esc(t) + '"'
+                + ' onclick="event.preventDefault();event.stopPropagation();delRoleJobTitle(this.getAttribute(\'data-jt\'))">✕</button>' : '')
+         + '</label>';
+  };
+  /* 自訂那一排：共用清單＋視窗裡剛加的＋這個角色勾著的（不管在不在共用清單） */
+  const cust = customJobTitles();
+  _roleJobExtra.concat(on).forEach(function(t){ if (t && JOB_TITLES.indexOf(t) < 0 && cust.indexOf(t) < 0) cust.push(t); });
   box.innerHTML = groups.map(function(g){
-    return '<div class="grp"><span class="glab">' + g[0] + '</span>'
-      + g[1].map(function(t){
-          return '<label><input type="checkbox" value="' + esc(t) + '"'
-               + (on.indexOf(t) >= 0 ? ' checked' : '') + ' onchange="onRoleJobTitleChange()">'
-               + esc(t) + '</label>';
-        }).join('') + '</div>';
-  }).join('');
+    return '<div class="grp"><span class="glab">' + g[0] + '</span>' + g[1].map(function(t){ return chk(t, false); }).join('') + '</div>';
+  }).join('')
+    + (cust.length ? '<div class="grp jt-cust"><span class="glab">✏️ 自訂</span>' + cust.map(function(t){ return chk(t, true); }).join('') + '</div>' : '');
   onRoleJobTitleChange();
+}
+function addRoleJobTitle(){
+  const inp = $('role-jt-new'); if (!inp) return;
+  const t = String(inp.value || '').replace(/\s+/g, ' ').trim();
+  if (!t) { toast('請先輸入職務名稱', 'error'); inp.focus(); return; }
+  const shown = [].map.call(document.querySelectorAll('#role-jobtitles input[type=checkbox]'), function(c){ return c.value; });
+  if (JOB_TITLES.indexOf(t) >= 0 || customJobTitles().indexOf(t) >= 0 || shown.indexOf(t) >= 0) {
+    toast('「' + t + '」已經在清單裡了，直接勾選就好', 'error'); return;
+  }
+  let picked = readRoleJobTitles();
+  /* 防呆：原本一個都沒勾（＝自動給這一組的預設職務）→ 把畫面上的預設職務一起勾起來，
+     不然只勾新的，同角色其他人以後就選不到原本的職務了 */
+  if (!picked.length) picked = [].map.call(document.querySelectorAll('#role-jobtitles input[type=checkbox]'), function(c){ return c.value; })
+    .filter(function(v){ return JOB_TITLES.indexOf(v) >= 0; });
+  picked.push(t);
+  _roleJobExtra.push(t);
+  inp.value = '';
+  renderRoleJobTitles(picked);
+  toast('已新增「' + t + '」，記得按儲存', 'success');
+}
+function delRoleJobTitle(t){
+  if (!t || JOB_TITLES.indexOf(t) >= 0) return;
+  const users = (S.employees || []).filter(function(e){ return e && e.jobTitle === t; });
+  if (users.length) {
+    alert('還有 ' + users.length + ' 位員工是「' + t + '」（' + users.map(function(e){ return e.name; }).join('、')
+      + '），請先到 ③ 員工把他們的職務改掉，再刪除。');
+    return;
+  }
+  const inRoles = (S.roles || []).filter(function(r){ return Array.isArray(r.jobTitles) && r.jobTitles.indexOf(t) >= 0; });
+  if (!confirm('要刪除「' + t + '」這個職務嗎？' + (inRoles.length ? '\n（' + inRoles.map(function(r){ return r.name; }).join('、') + ' 會一起拿掉）' : ''))) return;
+  const keep = readRoleJobTitles().filter(function(x){ return x !== t; });
+  _roleJobExtra = _roleJobExtra.filter(function(x){ return x !== t; });
+  if (inRoles.length) {
+    inRoles.forEach(function(r){ r.jobTitles = r.jobTitles.filter(function(x){ return x !== t; }); });
+    saveAll();
+    if (typeof renderRoles === 'function') renderRoles();
+  }
+  renderRoleJobTitles(keep);
+  toast('已刪除「' + t + '」', 'success');
 }
 /* 換組別時要保住還適用的勾選 —— 不適用的那幾個本來就不該留著 */
 function refreshRoleJobTitles(){
@@ -3871,6 +4036,7 @@ function onRoleJobTitleChange(){
 function openRoleModal() {
   if (!canEditRoles()) { toast('您沒有編輯權限設定的權限', 'error'); return; }
   S.editRoleId = null;
+  rolePickNote('');                   // 2026-12-02：上一次「已切換成編輯」的提示收起來
   $('role-modal-title').textContent = '新增角色';
   $('role-code').value = nextCode(S.roles, 'R');
   setRoleNameInForm('');
@@ -3881,6 +4047,7 @@ function openRoleModal() {
   $('role-can-drag-sort').checked = false;
   $('role-can-manage-roles').checked = false;
   $('role-can-delete').checked = false;
+  _roleJobExtra = []; if ($('role-jt-new')) $('role-jt-new').value = '';   // 2026-12-01：上次視窗裡加了沒存的自訂職務不帶過來
   renderRoleJobTitles([]);            // 2026-09-11：新增角色 → 都不勾（＝不限制）
   $('role-cross-box').style.display = 'none';
   /* 表單清好之後才畫分組 —— 放在最前面的話 renderRolePick 會讀到上一次的角色名 */
@@ -3894,6 +4061,7 @@ function editRole(id) {
   const r = S.roles.find(x => x.id === id);
   if (!r) return;
   S.editRoleId = id;
+  rolePickNote('');                   // 2026-12-02
   $('role-modal-title').textContent = '編輯角色';
   $('role-code').value = r.code || '';
   setRoleNameInForm(r.name || '');
@@ -3908,6 +4076,7 @@ function editRole(id) {
   $('role-can-drag-sort').checked = roleCanDragSort(r);
   $('role-can-manage-roles').checked = roleCanManageRoles(r);
   $('role-can-delete').checked = !!r.canDelete;
+  _roleJobExtra = []; if ($('role-jt-new')) $('role-jt-new').value = '';   // 2026-12-01
   renderRoleJobTitles(r.jobTitles || []);   // 2026-09-11：帶入這個角色允許的職務
   if (r.level === 'cross') {
     $('role-cross-box').style.display = 'grid';
@@ -4125,6 +4294,17 @@ function attachCloudWatch() {
       S.departments = val;
       saveLS();
       renderDepts();
+      /* 2026-11-29 她 Q1 甲：新手機／新電腦第一次開，登入閘門先列內建部門；雲端部門一到就補上
+         （原本要重新整理才出現，瑪摩一／二處、資源管理部、董事長室、系統維護都找不到）。
+         已經選好的部門、姓名保留；選的部門雲端已經沒有了（例如舊的「瑪摩石工程事業處」）→ 清回「請選擇部門」 */
+      if ($('login-gate')?.classList.contains('show')) {
+        const pickedName = $('gate-name').value;
+        fillGateDepts();                       // 部門還在就保留並重填姓名（重填會清掉姓名）
+        if (!$('gate-dept').value) onGateDeptChange();
+        else if (pickedName && [...$('gate-name').options].some(o => o.value === pickedName)) $('gate-name').value = pickedName;
+        /* 不在這裡叫 applyRemembered：員工清單可能還是內建的，叫了會把「記住我」的帳號當成不存在而清掉；
+           員工那邊的 watch 收到雲端名單時會自己帶入 */
+      }
     }
   });
   window._fbWatch('employees', val => {

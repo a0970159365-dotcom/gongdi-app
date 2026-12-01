@@ -24,7 +24,7 @@
      · 只開放給瑪摩工程一處、二處（入口沒設定時的預設，見 portalAppAllowed）—— 2026-10-06 改成跟日—瑪一樣 -->
 <!-- APP_VIEW_ALL＝這支 App 的紀錄全公司都看得到（沿用圖面管理的做法；試做期間金額也是全部人都看得到，權限之後再接）。
      只影響「看得到什麼」，改不改得動仍照入口角色的編輯範圍判斷。 -->
-<script>window.APP_VERSION='2026-11-18.1';window.APP_KEY='dtp_mm';window.APP_VIEW_ALL=true;</script>
+<script>window.APP_VERSION='2026-12-01.1';window.APP_KEY='dtp_mm';window.APP_VIEW_ALL=true;</script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <!-- 照片打包下載（2026-10-02 第二版，跟日報表—專案管理同一個版本） -->
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -315,6 +315,11 @@ tr.row-drop td{border-top:2px solid var(--primary,#1a3a5c)}
 #main-table .mm-cname .mm-phc{flex:none;display:inline-flex;align-items:center;gap:2px;font-family:inherit;font-size:11px;font-weight:700;white-space:nowrap;margin-left:4px;
   border:1.5px solid var(--primary-l);color:var(--primary);background:#fff;border-radius:999px;padding:0 7px;cursor:pointer;line-height:1.5;vertical-align:1px}
 #main-table .mm-cname .mm-phc:hover,#main-table .mm-cname .mm-phc:focus-visible{background:#f0fdf4}
+/* 案場名稱後面的 📋 複製鈕（2026-12-01 她更正 Q5：複製案場名稱要的是進—瑪；Q2 甲 手機黏住的案場條不放）：
+   案場列整條是「點一下收合＋可拖曳」、文字不能反白，所以另給一顆小鈕 */
+#main-table .mm-cname .mm-copy{flex:none;display:inline-block;font-family:inherit;font-size:12px;line-height:1.2;white-space:nowrap;margin-left:4px;
+  border:1px solid var(--border);background:#fff;color:var(--text);border-radius:5px;padding:1px 5px;cursor:pointer;vertical-align:1px}
+#main-table .mm-cname .mm-copy:hover,#main-table .mm-cname .mm-copy:focus-visible{background:#f0fdf4;border-color:var(--primary-l)}
 /* 請款狀況（2026-10-21 她選丁＋標題丙）：案場第一個工作項目列，橫跨「報價金額＋已請款」兩格，欄寬都不改；整塊外框、標題當框的頂端 */
 #main-table .mm-rec .mm-pay-td,#main-table .mm-rec .mm-money-td .mm-pay-in{overflow-wrap:normal}
 #main-table .mm-paybox{border:1px solid #86c29a;border-radius:6px;background:#f7fcf8;overflow:hidden;font-weight:400;max-width:360px}
@@ -2363,6 +2368,21 @@ function getAllLocations(){
   visibleRecords().forEach(r=>{(r.進度記錄||[]).forEach(p=>{if(p.location)set.add(p.location)})});
   return[...set].sort();
 }
+/* 複製案場名稱（2026-12-01）—— 名稱放 data-name，不塞進 onclick 字串（案場名有引號也不會斷）；
+   沒有 navigator.clipboard（舊瀏覽器／非 https）→ 改用 execCommand(copy) */
+function mmCopyName(btn){
+  const name=String((btn&&btn.getAttribute('data-name'))||'');
+  if(!name)return;
+  const ok=()=>toast('已複製：'+name,'s');
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=name;ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.appendChild(ta);ta.select();
+    let done=false;try{done=document.execCommand('copy')}catch(e){}
+    ta.remove(); done?ok():toast('複製失敗，請手動輸入','e');
+  };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(name).then(ok,fallback); return; } }catch(e){}
+  fallback();
+}
 function toast(msg,type=''){
   const w=document.getElementById('toast-wrap');
   const el=document.createElement('div');
@@ -3877,7 +3897,8 @@ document.addEventListener('click',function(e){
 });
 
 /* ── 照片下載（比照日報表—專案管理 phFileNames／downloadPhotosZip，她 10-02 確認）──
- * 檔名：區域_範圍_施工項目_工作內容_YYMMDD_序號.副檔名，例：室內_1F廊道_案場追蹤_公設估價_261008_001.jpg
+ * 檔名：區域_範圍_YYMMDD_施工項目_工作內容_序號.副檔名，例：室內_1F廊道_261008_案場追蹤_公設估價_001.jpg
+ *   （2026-12-01 她 Q2 甲：日期往前挪到範圍後面，跟本地版主機上存的檔名一致；Excel 照片上方的檔名也跟著變）
  *   （2026-10-12：多了範圍，取前 20 字；舊格式的區域字當範圍）
  *   · 說明＝那一筆進度記錄的說明，取前 30 字；沒有說明 →「（未指定）」
  *   · 區域、施工項目都沒有 → 只寫「未分類」（不再接說明）
@@ -3894,10 +3915,14 @@ function phFileNames(items,fulls){
   const seq={}, out=new Array(items.length);
   order.forEach(i=>{
     const it=items[i], log=it.log||{};
-    const head=[it.loc,Array.from(String(it.scope||'')).slice(0,PH_SCOPE_MAX).join(''),log.work].map(s=>phSafe(s)).filter(Boolean);
+    const rg=[it.loc,Array.from(String(it.scope||'')).slice(0,PH_SCOPE_MAX).join('')].map(s=>phSafe(s)).filter(Boolean);
+    const wk=phSafe(log.work);
     const desc=phSafe(Array.from(String(log.text||'').trim()).slice(0,PH_DESC_MAX).join(''));
     const ymd=phYmd(log.date);
-    const prefix=(head.length?head.concat([desc||PH_UNSET]):[PH_NOCAT]).concat(ymd?[ymd]:[]).join('_');
+    /* 區域_範圍 → 日期 → 施工項目_工作內容（2026-12-01 Q2 甲）；三個都沒有 → 未分類_日期 */
+    const prefix=(rg.length||wk)
+      ? rg.concat(ymd?[ymd]:[]).concat(wk?[wk]:[]).concat([desc||PH_UNSET]).join('_')
+      : [PH_NOCAT].concat(ymd?[ymd]:[]).join('_');
     seq[prefix]=(seq[prefix]||0)+1;
     out[i]=prefix+'_'+String(seq[prefix]).padStart(3,'0')+'.'+phExt(fulls&&fulls[i]);
   });
@@ -5315,7 +5340,7 @@ function renderMain(){
       <div class="proj-header mm-case-head${open?'':' sec-collapsed'}"${dragAttr} style="background:${sc.bg};--rowbg:${sc.bg}" onclick="toggleSec('${sid}',this)">
         <table class="mm-tbl">${COLG}<tbody><tr>
           <td class="mm-st-cell mm-fz1">${statusSelectHtml(proj,st,canCase)}</td>
-          <td class="mm-cname mm-fz2">${canMv?'<span class="drag-handle" title="按住這裡拖曳可以換位置">⠿</span>':''}<span class="chevron" style="margin-right:4px">▼</span><span style="opacity:.7;margin-right:4px;font-variant-numeric:tabular-nums">${gi+1}.</span><span class="mm-cn">${esc(proj)}</span><span class="proj-cnt">${rows.length} 筆</span>${_phCnt[proj]?`<button type="button" class="mm-phc" data-case="${esc(proj)}" title="這個案場有 ${_phCnt[proj]} 張照片，點一下預覽" onclick="event.stopPropagation();mmPvCase(this)">📷 ${_phCnt[proj]}</button>`:''}${mv}</td>
+          <td class="mm-cname mm-fz2">${canMv?'<span class="drag-handle" title="按住這裡拖曳可以換位置">⠿</span>':''}<span class="chevron" style="margin-right:4px">▼</span><span style="opacity:.7;margin-right:4px;font-variant-numeric:tabular-nums">${gi+1}.</span><span class="mm-cn">${esc(proj)}</span><button type="button" class="mm-copy" title="複製案場名稱" draggable="false" data-name="${esc(proj)}" onclick="event.stopPropagation();mmCopyName(this)">📋</button><span class="proj-cnt">${rows.length} 筆</span>${_phCnt[proj]?`<button type="button" class="mm-phc" data-case="${esc(proj)}" title="這個案場有 ${_phCnt[proj]} 張照片，點一下預覽" onclick="event.stopPropagation();mmPvCase(this)">📷 ${_phCnt[proj]}</button>`:''}${mv}</td>
           <td class="mm-case-exec" data-lb="人員">${cx.html}</td><td></td><td class="mm-case-work-td">${caseBtn('d')}</td>
           ${showQ?'<td class="mm-amt-td" data-lb="報價金額">'+quote+'</td>':''}${showR?'<td class="mm-amt-td" data-lb="應收帳款">'+recv+'</td>':''}
           <td class="mm-sales-td" data-lb="業務"><div class="mm-sales">${sales?esc(sgSplit(sales).join('、')):'<span class="mm-dash">—</span>'}</div>${btns}</td>

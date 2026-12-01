@@ -8,7 +8,7 @@
 <title>日報表—專案管理</title>
 <!-- ══ 版本標記 ══ 每次部署都要同步更新根目錄 version.json 的 apps.cdr_pm（部署前跑 scripts/check-version.js 會自動核對，不一致會擋下） -->
 <!-- APP_DEPTS＝這支 App 服務哪些部門。看不到這些部門資料的人 → 整支唯讀（見下方「部門範圍鎖」） -->
-<script>window.APP_VERSION='2026-11-26.1';window.APP_KEY='cdr_pm';window.APP_DEPTS=['專案管理部'];</script>
+<script>window.APP_VERSION='2026-12-01.1';window.APP_KEY='cdr_pm';window.APP_DEPTS=['專案管理部'];</script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <!-- 照片「下載全部」用：把這張日報的照片打包成 zip（檔名：施作位置_施工項目_YYMMDD_序號，2026-09-17 起不分資料夾）。載不到時只是該按鈕停用，不影響其他功能。 -->
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -160,6 +160,27 @@ textarea.fi{resize:none;min-height:60px;overflow-y:hidden}
 .carry-cal .cal-grid{gap:3px}
 .carry-cal .cal-cell{min-height:30px;font-size:12px;border-radius:6px;gap:2px}
 .carry-cal .cal-title{font-size:14px;min-width:110px}
+/* 日期欄小月曆（2026-12-01）：跟日曆檢視同一套顏色，尺寸縮小（寬 236px、格高 28px）；全部掛在 .dp-wrap／.dp-pop 底下 */
+.dp-wrap{position:relative}
+.dp-wrap .dp-pop{position:absolute;left:0;top:calc(100% + 4px);z-index:60;width:236px;box-sizing:border-box;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.18);padding:8px}
+.dp-pop .dp-bar{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+.dp-pop .dp-title{flex:1;text-align:center;font-weight:800;font-size:13px;color:var(--primary);white-space:nowrap}
+.dp-pop .dp-nav,.dp-pop .dp-today{flex:none;font:inherit;font-size:12px;line-height:1.4;border:1px solid var(--border);background:#fff;color:var(--primary);border-radius:5px;padding:1px 8px;cursor:pointer;white-space:nowrap}
+.dp-pop .dp-nav:hover,.dp-pop .dp-today:hover{border-color:var(--primary-l);background:#e8f0fa}
+.dp-pop .dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dp-pop .dp-dow{text-align:center;font-size:10px;color:var(--muted);font-weight:700}
+.dp-pop .dp-cell{height:28px;min-width:0;padding:0;font:inherit;font-size:12px;font-weight:700;color:var(--text);border:1px solid var(--border);border-radius:6px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+.dp-pop .dp-cell:hover{border-color:var(--primary-l)}
+.dp-pop .dp-cell.pad{background:transparent;border-color:transparent;color:#cbd5e1;font-weight:400;cursor:default}
+.dp-pop .dp-cell.full{background:#e8f0fa;border-color:var(--primary-l);color:var(--primary)}
+.dp-pop .dp-cell.part{background:#fdf6e3;border-color:var(--warning);color:#8a6a04}
+.dp-pop .dp-cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.dp-pop .dp-cell.sel{outline:2px solid var(--primary-l);outline-offset:1px}
+.dp-pop .dp-cell i{width:4px;height:4px;border-radius:50%;background:var(--primary-l)}
+.dp-pop .dp-cell.part i{background:var(--warning)}
+.dp-pop .dp-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:6px}
+.dp-pop .dp-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;border:1px solid var(--border)}
+.readonly-form #f-date{pointer-events:none;opacity:.7;background:#f8fafc!important}
 .carry-cal .cal-bar{margin-bottom:8px}
 .carry-cal .cal-legend{margin-top:10px;padding-top:8px;gap:12px;font-size:11px}
 .carry-cal .cal-day-head{margin:12px 0 6px;font-size:13px}
@@ -435,6 +456,15 @@ body.cloud-syncing [onclick^="saveReport"],body.cloud-syncing [onclick^="saveSet
 .proj-check input{cursor:pointer;width:13px;height:13px}
 .overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:200;align-items:center;justify-content:center}
 .overlay.show{display:flex}
+/* 匯出 Excel 小視窗（2026-12-01）—— 全部掛在 .xr-modal 底下，不跟別的 class 撞 */
+.xr-modal .xr-opt{display:flex;align-items:center;gap:8px;padding:8px 4px;font-size:14px;cursor:pointer}
+.xr-modal .xr-opt input{flex:none;width:16px;height:16px;margin:0}
+.xr-modal .xr-range{display:flex;align-items:center;gap:6px;padding:2px 0 4px 28px}
+.xr-modal .xr-range .fi{flex:1 1 0;min-width:0;width:auto}
+.xr-modal .xr-range .fi:disabled{opacity:.45}
+.xr-modal .xr-range span{flex:none}
+.xr-modal .xr-note{font-size:12px;color:var(--muted);padding-left:28px;margin-top:4px}
+@media (max-width:420px){.xr-modal .xr-range,.xr-modal .xr-note{padding-left:0}}   /* 小手機：日期欄不內縮，留寬度給日期 */
 /* 照片放大的左右箭頭（2026-10-27）：疊在照片兩側、垂直置中；到頭／到尾變淡按不了 */
 #ph-overlay #ph-stage{position:relative;touch-action:pan-y}
 #ph-overlay .ph-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;flex:none;border:none;border-radius:50%;
@@ -761,7 +791,7 @@ window._cloudErrBar = (function(){
   <span class="nav-spacer"></span>
   <div style="display:flex;gap:5px">
     <button class="btn btn-o btn-sm no-print" onclick="backToPortal()">🏠 返回主系統</button>
-    <button class="btn btn-xl btn-sm no-print" onclick="exportExcel()">📊 匯出 Excel</button>
+    <button class="btn btn-xl btn-sm no-print" onclick="openExportDlg()">📊 匯出 Excel</button>
     <button class="btn btn-pdf btn-sm no-print" onclick="printPDF()">🖨️ 列印 PDF</button>
   </div>
   <div class="nav-user">
@@ -830,13 +860,11 @@ window._cloudErrBar = (function(){
       <div class="g g5" style="gap:10px">
         <div class="fg" style="grid-column:span 2">
           <label class="fl">日期</label>
-          <div style="display:flex;gap:5px;align-items:center">
-            <input type="date" id="f-date" class="fi" onchange="onDateChange()" style="flex:1;min-width:0">
-            <!-- 這三顆只是「改日期欄位」的捷徑：前一天／今天／後一天，
-                 不會切換到別張報表（2026-08-16 起就不自動帶入舊資料了）。 -->
-            <button class="btn btn-o btn-sm no-print" id="btn-day-prev" onclick="navDay(-1)" title="前一天">◀</button>
-            <button class="btn btn-o btn-sm no-print" id="btn-day-today" onclick="loadToday()" title="跳回今天">📅 今日</button>
-            <button class="btn btn-o btn-sm no-print" id="btn-day-next" onclick="navDay(1)" title="後一天">▶</button>
+          <!-- 2026-12-01 她指定：日期欄按下去跳「跟日曆檢視一樣的小月曆」（Q1 甲 標已回報／填寫中顏色、Q2 甲 上面有「今天」）；
+               ◀、📅 今日、▶ 三顆拿掉。欄位設 readonly：不給打字、也不跳瀏覽器自己的日曆，只開我們的小月曆。 -->
+          <div class="dp-wrap">
+            <input type="date" id="f-date" class="fi" readonly onchange="onDateChange()" onclick="dpOpen()" onkeydown="dpKey(event)" style="width:100%;min-width:0;cursor:pointer">
+            <div id="dp-pop" class="dp-pop no-print" style="display:none" role="dialog" aria-label="選擇日期"></div>
           </div>
         </div>
         <div class="fg">
@@ -1074,7 +1102,7 @@ window._cloudErrBar = (function(){
       </div>
       <!-- 2026-10-28（她 Y6 甲）：手機 400px 三顆擠一排會比螢幕寬 2px、整頁左右晃 → 太窄時自動換行、靠右 -->
       <div class="flex gap2" style="flex-wrap:wrap;justify-content:flex-end">
-        <button class="btn btn-xl btn-sm" onclick="exportExcel()">📊 匯出 Excel</button>
+        <button class="btn btn-xl btn-sm" onclick="openExportDlg()">📊 匯出 Excel</button>
         <button class="btn btn-pdf btn-sm" onclick="printPDF()">🖨️ 列印 PDF</button>
         <button class="btn btn-p btn-sm" onclick="saveReport()">💾 儲存報表</button>
       </div>
@@ -1588,6 +1616,23 @@ window._cloudErrBar = (function(){
     <div class="flex gap2" style="justify-content:flex-end">
       <button class="btn btn-o" onclick="closeProjModal()">取消</button>
       <button class="btn btn-a" onclick="saveProj()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 匯出 Excel 小視窗（2026-12-01 她 Q6 甲：只匯出這一天／選區間，區間每天一頁） -->
+<div id="xr-overlay" class="overlay">
+  <div class="modal xr-modal" style="max-width:380px">
+    <div class="modal-title">📊 匯出 Excel</div>
+    <label class="xr-opt"><input type="radio" name="xr-mode" id="xr-mode-day" value="day" checked onchange="xrModeChanged()"> 只匯出這一天（<span id="xr-day-lbl"></span>）</label>
+    <label class="xr-opt"><input type="radio" name="xr-mode" id="xr-mode-range" value="range" onchange="xrModeChanged()"> 選區間（這個案場，每天一個工作頁）</label>
+    <div class="xr-range">
+      <input type="date" id="xr-from" class="fi" aria-label="開始日期"><span>～</span><input type="date" id="xr-to" class="fi" aria-label="結束日期">
+    </div>
+    <div class="xr-note">沒有填日報的日子不會出現；工作頁名稱是日期，例如 20261101。</div>
+    <div class="flex gap2" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn btn-o" onclick="closeExportDlg()">取消</button>
+      <button class="btn btn-xl" id="xr-go" onclick="doExportDlg()">匯出</button>
     </div>
   </div>
 </div>
@@ -2879,6 +2924,83 @@ function loadToday() {
   $('f-date').value = today();
   onDateChange();
 }
+/* ══ 日期欄小月曆（2026-12-01 她指定：跟日曆檢視一樣的日曆、尺寸小一點；Q1 甲 標顏色、Q2 甲 有「今天」）══
+ * 顏色規則跟日曆檢視一模一樣（calFill）：只看「日期欄上方選的那個案場」的日報；藍＝已回報、黃＝填寫中。
+ * 點一天＝跟以前改日期欄完全一樣（onDateChange：換星期、檢查這天有沒有日報、重算摘要），不會換成別張日報。
+ * 唯讀（別人的日報）、還沒按「＋ 新增」→ 打不開。 */
+var DP = { ym:'' };
+function dpCanOpen(){
+  const el = $('f-date');
+  if (!el || el.disabled) return false;
+  const pg = $('page-report');
+  if (pg && pg.classList.contains('readonly-form')) return false;
+  return true;
+}
+function dpOpen(){
+  if (!dpCanOpen()) return;
+  if (!requireStarted()) return;
+  const v = $('f-date').value || today();
+  DP.ym = v.slice(0,7);
+  const pop = $('dp-pop'); if (!pop) return;
+  pop.style.display = '';
+  dpRender();
+}
+function dpClose(){ const pop = $('dp-pop'); if (pop) pop.style.display = 'none'; }
+function dpIsOpen(){ const pop = $('dp-pop'); return !!pop && pop.style.display !== 'none'; }
+function dpKey(e){
+  if (e.key === 'Escape') { dpClose(); return; }
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); dpOpen(); }
+}
+function dpShift(n){
+  const [Y,M] = DP.ym.split('-').map(Number);
+  const d = new Date(Y, M-1+n, 1);
+  DP.ym = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  dpRender();
+}
+function dpPick(ds){
+  if (!dpCanOpen() || !_reportStarted) { dpClose(); return; }
+  dpClose();
+  if ($('f-date').value === ds) return;
+  $('f-date').value = ds;
+  onDateChange();
+}
+function dpToday(){ dpPick(today()); }
+function dpRender(){
+  const pop = $('dp-pop'); if (!pop) return;
+  const [Y,M] = DP.ym.split('-').map(Number);
+  const pid = $('f-proj') ? ($('f-proj').value||'') : '';
+  const map = {};
+  if (pid) visibleReports().forEach(r => { if (r && r.date && reportProjId(r) === pid) (map[r.date] = map[r.date]||[]).push(r); });
+  const lead = new Date(Y, M-1, 1).getDay(), days = new Date(Y, M, 0).getDate(), prev = new Date(Y, M-1, 0).getDate();
+  const T = today(), cur = $('f-date').value;
+  let h = '<div class="dp-bar"><button type="button" class="dp-nav" onclick="dpShift(-1)" title="上個月">‹</button>'
+        + '<span class="dp-title">'+Y+' 年 '+M+' 月</span>'
+        + '<button type="button" class="dp-nav" onclick="dpShift(1)" title="下個月">›</button>'
+        + '<button type="button" class="dp-today" onclick="dpToday()">今天</button></div><div class="dp-grid">';
+  ['日','一','二','三','四','五','六'].forEach(d => { h += '<div class="dp-dow">'+d+'</div>'; });
+  for (let i=lead-1; i>=0; i--) h += '<div class="dp-cell pad">'+(prev-i)+'</div>';
+  for (let d=1; d<=days; d++){
+    const ds = Y+'-'+String(M).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const rs = map[ds] || [];
+    let cls = 'dp-cell';
+    if (rs.length) cls += rs.some(r => calFill(r) === 'part') ? ' part' : ' full';
+    if (ds === T)   cls += ' today';
+    if (ds === cur) cls += ' sel';
+    h += '<button type="button" class="'+cls+'" data-d="'+ds+'" onclick="dpPick(this.getAttribute(\'data-d\'))">'+d+(rs.length?'<i></i>':'')+'</button>';
+  }
+  const tail = (7 - ((lead+days) % 7)) % 7;
+  for (let i=1; i<=tail; i++) h += '<div class="dp-cell pad">'+i+'</div>';
+  h += '</div>';
+  if (pid) h += '<div class="dp-legend"><span><i class="cal-lg-full"></i>已回報</span><span><i class="cal-lg-part"></i>填寫中</span><span><i class="cal-lg-none"></i>未填</span></div>';
+  pop.innerHTML = h;
+}
+/* 點小月曆外面任何地方 → 收起來（點日期欄本身不算，那是開） */
+document.addEventListener('mousedown', function(e){
+  if (!dpIsOpen()) return;
+  const w = e.target && e.target.closest ? e.target.closest('.dp-wrap') : null;
+  if (!w) dpClose();
+});
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && dpIsOpen()) dpClose(); });
 /* 開機用：只把日期填成今天，不走 requireStarted 那道守門（2026-08-28）。
    以前開機走 loadToday() → requireStarted() → 直接彈出「新增日報表」視窗＋右下紅字，
    使用者還沒做任何事就被視窗擋住，這不是守門的用意。 */
@@ -3485,14 +3607,8 @@ function applyStartedLock(){
     el.style.background = lock ? '#f1f5f9' : '';
     el.title = lock ? '請先按上方「＋ 新增」建立日報表' : '';
   });
-  // 日期捷徑鈕跟著日期欄位一起鎖，不然畫面看起來可以按、按了又被擋
-  ['btn-day-prev','btn-day-today','btn-day-next'].forEach(function(id){
-    var el = $(id); if(!el) return;
-    el.disabled = lock;
-    el.style.opacity = lock ? '.45' : '';
-    el.style.cursor = lock ? 'not-allowed' : '';
-    el.title = lock ? '請先按上方「＋ 新增」建立日報表' : (el.id==='btn-day-prev'?'前一天':el.id==='btn-day-next'?'後一天':'跳回今天');
-  });
+  // 2026-12-01：◀ 📅今日 ▶ 拿掉，改成日期欄按下去跳小月曆；鎖住時小月曆也要收起來
+  if (lock) dpClose();
 }
 function renderReport() {
   fillProjSelect();
@@ -7181,9 +7297,89 @@ async function doExportExcel(rows, matRows, source, dgRows){
     toast('Excel 已匯出','s');
   }catch(e){toast('匯出失敗：'+e.message,'e');}
 }
+/* 2026-12-01 她 Q6 甲／Q7 甲：日報填寫的「📊 匯出 Excel」先跳小視窗 ——
+ *   ◉ 只匯出這一天（預設，跟以前一樣）　○ 選區間：同一個案場、區間內每天一頁，工作頁名稱 YYYYMMDD
+ *   區間裡沒填日報的日子跳過、不開空白頁（Q7 甲）。每一頁的內容跟單張匯出一模一樣（共用 addReportSheet）。 */
+function xrPad(n){ return (n<10?'0':'')+n; }
+function openExportDlg(){
+  if(S.report) syncReport();   // 日報還沒載入時不要讓 syncReport 拋錯（視窗照樣打開，日期用今天）
+  const r=S.report||{};
+  const d=/^\d{4}-\d{2}-\d{2}$/.test(r.date||'') ? r.date : today();
+  const y=+d.slice(0,4), m=+d.slice(5,7), last=new Date(y, m, 0).getDate();
+  $('xr-day-lbl').textContent=d.slice(5).replace('-','/');
+  $('xr-from').value=d.slice(0,8)+'01';
+  $('xr-to').value=d.slice(0,8)+xrPad(last);
+  $('xr-mode-day').checked=true;
+  xrModeChanged();
+  $('xr-overlay').classList.add('show');
+}
+function closeExportDlg(){ $('xr-overlay').classList.remove('show'); }
+function xrModeChanged(){
+  const range=$('xr-mode-range').checked;
+  $('xr-from').disabled=!range; $('xr-to').disabled=!range;
+}
+async function doExportDlg(){
+  if($('xr-mode-range').checked){
+    const ok=await exportExcelRange($('xr-from').value, $('xr-to').value);
+    if(ok!==false) closeExportDlg();
+    return;
+  }
+  closeExportDlg();
+  return exportExcel();
+}
+/* 這張日報有沒有東西可以匯出（工項、點工、材料、備註、照片任一個就算） */
+function reportHasXlData(r){
+  if(!r) return false;
+  return (r.workItems||[]).length>0 || (r.dgItems||[]).length>0 || (r.materials||[]).length>0
+    || !!(r.notes?.contact||r.notes?.other)
+    || ((r.photos||[]).filter(p=>p&&(photoSrc(p)||p.th))).length>0;
+}
+/* 單張（這一天）—— 行為跟 12-01 以前完全一樣 */
 async function exportExcel(){
   syncReport();
   const r=S.report;
+  if(!reportHasXlData(r)){toast('無資料可匯出','e');return;}
+  toast('產生 Excel 中…');
+  try{
+    const wb=new ExcelJS.Workbook();
+    await addReportSheet(wb, r, '日報表-專案管理');
+    const buf=await wb.xlsx.writeBuffer();
+    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=exFileName('日報填寫', reportProjName(r), r.date); a.click();
+    toast('Excel 已匯出','s');
+  }catch(e){toast('匯出失敗：'+e.message,'e');}
+}
+/* 區間：目前這個案場、from～to 之間每天一頁。回傳 false ＝ 沒匯出（視窗不關，讓她改日期） */
+async function exportExcelRange(from, to){
+  syncReport();
+  const cur=S.report||{}, pid=reportProjId(cur);
+  if(!pid){ toast('請先選案場，再匯出區間','e'); return false; }
+  if(!from||!to||from>to){ toast('請選正確的日期區間（開始不能晚於結束）','e'); return false; }
+  /* 畫面上這一張用畫面上的版本（可能還沒存）；其他天用已存的，照檢視權限 */
+  const list=visibleReports().filter(x=>x&&x.id!==cur.id&&reportProjId(x)===pid&&x.date>=from&&x.date<=to);
+  if(cur.date>=from&&cur.date<=to) list.push(cur);
+  const rows=list.filter(reportHasXlData).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  if(!rows.length){ toast('這段期間沒有這個案場的日報','e'); return false; }
+  toast('產生 Excel 中…（'+rows.length+' 天）');
+  try{
+    const wb=new ExcelJS.Workbook(), used={};
+    for(const r of rows){
+      let nm=String(r.date||'').replace(/-/g,'');
+      used[nm]=(used[nm]||0)+1;
+      if(used[nm]>1) nm+='-'+used[nm];     // 同一天萬一有兩張（舊資料），第二張叫 20261101-2，不會撞名
+      await addReportSheet(wb, r, nm);
+    }
+    const buf=await wb.xlsx.writeBuffer();
+    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=exFileName('日報填寫', reportProjName(cur), spanText(from,to)); a.click();
+    toast('Excel 已匯出（'+rows.length+' 天）','s');
+    return true;
+  }catch(e){ toast('匯出失敗：'+e.message,'e'); return false; }
+}
+/* 把一張日報寫成一個工作頁（原本 exportExcel 裡面那一大段，12-01 抽出來給區間匯出共用） */
+async function addReportSheet(wb, r, sheetName){
   const hasWork=(r.workItems||[]).length>0;
   const hasDg=(r.dgItems||[]).length>0;     /* 點工明細（2026-11-03 A1 要、Q5 甲：接在施工明細下面） */
   const hasMat=(r.materials||[]).length>0;
@@ -7192,11 +7388,8 @@ async function exportExcel(){
      2026-09-23：縮圖搬到 cdr_pm_thumbs 之後，報表裡看不到影像但標了 th=1 的也算有照片。
      ⚠️ 這裡刻意**不 await** —— 一 await，底下建工作表那幾行就變成非同步的了。 */
   const hasPhoto=((r.photos||[]).filter(p=>p&&(photoSrc(p)||p.th))).length>0;
-  if(!hasWork&&!hasDg&&!hasMat&&!hasNote&&!hasPhoto){toast('無資料可匯出','e');return;}
-  toast('產生 Excel 中…');
-  try{
-    const wb=new ExcelJS.Workbook();
-    const ws=wb.addWorksheet('日報表-專案管理');
+  const ws=wb.addWorksheet(sheetName);
+  {
     const HEAD={argb:'FF1A3A5C'},ALT={argb:'FFF8FAFC'},BD={argb:'FFCBD5E1'};
     const styleHead=cell=>{
       cell.fill={type:'pattern',pattern:'solid',fgColor:HEAD};
@@ -7299,12 +7492,8 @@ async function exportExcel(){
       if(r.notes?.contact) addNoteRow(ws,'與工地聯絡事項',r.notes.contact,LASTCOL,COLW);
       if(r.notes?.other)   addNoteRow(ws,'其他工程配合重點',r.notes.other,LASTCOL,COLW);
     }
-    const buf=await wb.xlsx.writeBuffer();
-    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-    a.download=exFileName('日報填寫', reportProjName(r), r.date); a.click();
-    toast('Excel 已匯出','s');
-  }catch(e){toast('匯出失敗：'+e.message,'e');}
+  }
+  return ws;
 }
 
 /* ── 兩層設定編輯器（2026-08-12）──
