@@ -24,7 +24,7 @@
      · 只開放給瑪摩工程一處、二處（入口沒設定時的預設，見 portalAppAllowed）—— 2026-10-06 改成跟日—瑪一樣 -->
 <!-- APP_VIEW_ALL＝這支 App 的紀錄全公司都看得到（沿用圖面管理的做法；試做期間金額也是全部人都看得到，權限之後再接）。
      只影響「看得到什麼」，改不改得動仍照入口角色的編輯範圍判斷。 -->
-<script>window.APP_VERSION='2026-12-01.1';window.APP_KEY='dtp_mm';window.APP_VIEW_ALL=true;</script>
+<script>window.APP_VERSION='2026-12-03.1';window.APP_KEY='dtp_mm';window.APP_VIEW_ALL=true;</script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <!-- 照片打包下載（2026-10-02 第二版，跟日報表—專案管理同一個版本） -->
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -327,9 +327,16 @@ tr.row-drop td{border-top:2px solid var(--primary,#1a3a5c)}
 #main-table .mm-paybox .mm-paytbl{border-collapse:collapse;width:calc(100% - 8px);margin:2px 4px 4px;font-size:12px;font-variant-numeric:tabular-nums}
 #main-table .mm-paybox .mm-paytbl th{font-weight:400;color:var(--muted);font-size:11px;text-align:left;padding:1px 3px;border-bottom:1px solid #cbd5e1;white-space:nowrap}
 #main-table .mm-paybox .mm-paytbl td{padding:1px 3px;white-space:nowrap}
+/* 2026-12-03：多了「回款」欄，1024 寬表格比框寬 4px（真 Chrome 量）→ 每格左右 3→2px（6 欄省 12px） */
+#main-table .mm-paybox .mm-paytbl th,#main-table .mm-paybox .mm-paytbl td{padding-left:2px;padding-right:2px}
 #main-table .mm-paybox .mm-paytbl .r{text-align:right}
 #main-table .mm-paybox .mm-paytbl tr.mm-pay-sum td{border-top:1.5px solid var(--text);font-weight:700}
 #main-table .mm-paybox .mm-paytbl tr.mm-pay-un td{color:var(--muted)}
+#main-table .mm-paybox .mm-paytbl .mm-pay-rc{text-align:left;width:1%;white-space:nowrap}   /* 她 12-03 Q1 甲：寬度跟著內容（✓ 02/25 會自己撐開；設死 52px 時 1024 寬只有「未回」也會被切 18px，真 Chrome 量） */
+#main-table .mm-paybox .mm-paytbl .mm-rc-d{font-weight:400;font-size:11px}
+#main-table .mm-paybox .mm-paytbl .mm-rc-ok{color:#15803d;font-weight:700}
+#main-table .mm-paybox .mm-paytbl .mm-rc-no{color:#b45309;font-size:11px}
+#main-table .mm-paybox .mm-paytbl tr.mm-pay-unrc td{color:#b45309;font-weight:700}
 #main-table .mm-paybox .mm-paytbl td.mm-pay-memo{white-space:normal;overflow-wrap:anywhere;color:var(--text);padding-top:4px}
 /* 報價金額欄被收起來時只剩已請款一格（180px 放不下）→ 往右延伸蓋到業務欄的空白（工作項目列的業務欄沒有字） */
 #main-table .mm-pay-solo{overflow:visible}
@@ -552,15 +559,27 @@ tr.row-drop td{border-top:2px solid var(--primary,#1a3a5c)}
 #money-overlay .mn-err,#ed-money .mn-err{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:6px;padding:6px 10px;font-size:12.5px;font-weight:700;margin-bottom:8px}
 #money-overlay .mn-err.on,#ed-money .mn-err.on{display:block}
 #money-overlay .fi.bad,#ed-money .fi.bad{border-color:var(--danger);background:#fff7f7}
-#money-overlay .mn-head,#ed-money .mn-head{display:grid;grid-template-columns:136px minmax(0,1fr) 96px 96px 56px 30px;gap:6px;font-size:11px;font-weight:700;color:var(--muted);padding:0 2px 4px}
-#money-overlay .mn-row,#ed-money .mn-row{display:grid;grid-template-columns:136px minmax(0,1fr) 96px 96px 56px 30px;gap:6px;align-items:center;margin-bottom:5px}
+/* 2026-12-03（她 Q1 乙、Q2 乙）：✕ 左邊多一欄「已回款」＝勾選框＋（勾了才出現的）回款日期；視窗 680→840；她 12-03 Q1 甲：欄寬 154→200、日期框 128→156 */
+#money-overlay .mn-head,#ed-money .mn-head{display:grid;grid-template-columns:136px minmax(0,1fr) 96px 96px 56px 200px 30px;gap:6px;font-size:11px;font-weight:700;color:var(--muted);padding:0 2px 4px}
+#money-overlay .mn-row,#ed-money .mn-row{display:grid;grid-template-columns:136px minmax(0,1fr) 96px 96px 56px 200px 30px;gap:6px;align-items:center;margin-bottom:5px}
+#money-overlay .mn-row .mn-recv,#ed-money .mn-row .mn-recv{display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
+#money-overlay .mn-row .mn-recv label,#ed-money .mn-row .mn-recv label{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;flex:none;margin:0}
+#money-overlay .mn-row .mn-rcv,#ed-money .mn-row .mn-rcv{width:17px;height:17px;margin:0;accent-color:var(--primary);cursor:pointer}
+#money-overlay .mn-row .mn-rlb,#ed-money .mn-row .mn-rlb{display:none}
+#money-overlay .mn-row .mn-rdate,#ed-money .mn-row .mn-rdate{width:156px;flex:none}
 #money-overlay .mn-row .fi,#ed-money .mn-row .fi{padding:5px 8px;font-size:13px;min-width:0}
 #money-overlay .mn-amt,#ed-money .mn-amt{text-align:right;font-variant-numeric:tabular-nums}
 #money-overlay .mn-pct,#ed-money .mn-pct{text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 #money-overlay .mn-tot,#ed-money .mn-tot{border-top:2px solid var(--text);margin-top:6px;padding-top:6px;display:flex;flex-direction:column;gap:3px}
-#money-overlay .mn-tot-row,#ed-money .mn-tot-row{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px 56px 30px;gap:6px;font-size:13px;font-weight:700;align-items:center}
+#money-overlay .mn-tot-row,#ed-money .mn-tot-row{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px 56px 236px;gap:6px;font-size:13px;font-weight:700;align-items:center}
 #money-overlay .mn-tot-row .mn-tv,#ed-money .mn-tot-row .mn-tv{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #money-overlay .mn-tot-row .mn-tp,#ed-money .mn-tot-row .mn-tp{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+/* 她 12-03 Q2 甲：請款兩行照舊；虛線下面的回款兩行淡綠底，已回款綠字、未回款橘字（跟總表 ✓／未回同色） */
+#money-overlay .mn-tot-recv,#ed-money .mn-tot-recv{background:#ecfdf5;margin:0 -4px;padding:2px 4px}
+#money-overlay .mn-tot-rv1,#ed-money .mn-tot-rv1{border-top:2px dashed #94a3b8;margin-top:4px;padding-top:5px}
+#money-overlay .mn-tot-rv1>span:first-child,#ed-money .mn-tot-rv1>span:first-child{color:#15803d}
+#money-overlay .mn-tot-rv2>span,#ed-money .mn-tot-rv2>span{color:#b45309}
+#money-overlay .mn-tot-row.mn-tot-rv2 .mn-tp,#ed-money .mn-tot-row.mn-tot-rv2 .mn-tp{color:#b45309}
 #money-overlay .mn-empty,#ed-money .mn-empty{font-size:12px;color:var(--muted);padding:8px 2px}
 @media(max-width:560px){
   #money-overlay .modal-box{padding:16px}
@@ -573,7 +592,9 @@ tr.row-drop td{border-top:2px solid var(--primary,#1a3a5c)}
   #money-overlay .mn-row .mn-pt,#ed-money .mn-row .mn-pt{grid-column:2;grid-row:2}
   #money-overlay .mn-row .mn-pct,#ed-money .mn-row .mn-pct{grid-column:1/3;grid-row:3;text-align:left}
   #money-overlay .mn-row .mn-pct::before,#ed-money .mn-row .mn-pct::before{content:"佔總額 "}
-  #money-overlay .mn-row .mn-del,#ed-money .mn-row .mn-del{grid-column:3;grid-row:1/4}
+  #money-overlay .mn-row .mn-del,#ed-money .mn-row .mn-del{grid-column:3;grid-row:1/5}
+  #money-overlay .mn-row .mn-recv,#ed-money .mn-row .mn-recv{grid-column:1/3;grid-row:4}
+  #money-overlay .mn-row .mn-rlb,#ed-money .mn-row .mn-rlb{display:inline}
   #money-overlay .mn-tot-row,#ed-money .mn-tot-row{grid-template-columns:minmax(0,1fr) 78px 78px 48px}
   /* 2026-10-14：手機上「已收合計」那一欄原本剛好 51px，視窗一長出捲軸（矮手機本來就會）就被擠成兩行 →
      字不換行、第一欄照字寬；最後那格空的（電腦版刪除鈕的位置）手機不佔一列 */
@@ -582,6 +603,7 @@ tr.row-drop td{border-top:2px solid var(--primary,#1a3a5c)}
   #money-overlay .mn-tot-row>span:last-child:empty,#ed-money .mn-tot-row>span:last-child:empty{display:none}
 }
 /* 2026-11-14 第二步：編輯框的「內容／金額」分頁、金額分頁每一區一塊（上面金額視窗的樣式 #ed-money 也一起套） */
+#edit-overlay .modal-box:has(#ed-money:not(.d-none)){max-width:880px}   /* 2026-12-03：金額分頁多「已回款」欄，跟金額視窗一樣放寬 */
 #edit-overlay .ed-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin:-4px 0 12px}
 #edit-overlay .ed-tabs.d-none{display:none!important}
 #edit-overlay .ed-tab{font-family:inherit;font-size:14px;font-weight:700;color:var(--muted);background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;padding:6px 18px;cursor:pointer;white-space:nowrap;flex:none}
@@ -1509,7 +1531,7 @@ body.no-mng #page-settings select{pointer-events:none;background:#f3f4f6;color:#
      試做版舊欄位（成案報價、帳款，單位元）是測試資料，這裡完全不讀。 -->
 <div id="money-overlay" class="overlay">
   <!-- 2026-11-14：.mn-form＝一份金額表單（編輯框的金額分頁每一區也各一份），欄位多掛 mn-f-xxx class 讓程式不靠 id 找 -->
-  <div class="modal-box mn-form" style="max-width:680px">
+  <div class="modal-box mn-form" style="max-width:880px">
     <div class="modal-title">
       <span>💰 案場金額＋已請款<span id="mn-case" style="display:block;font-size:13px;color:var(--muted);font-weight:700;margin-top:2px"></span></span>
       <button class="modal-close" id="mn-x" onclick="closeCaseMoney()">✕</button>
@@ -1542,12 +1564,15 @@ body.no-mng #page-settings select{pointer-events:none;background:#f3f4f6;color:#
       <button type="button" class="btn btn-a btn-sm" id="mn-add" onclick="addPayRow(null,mnRoot(this))">＋ 新增一筆請款</button>
     </div>
     <!-- 2026-10-05 第六批：每一筆分未稅／含稅（填未稅自動帶含稅 ×1.05）；佔總額＝這筆含稅 ÷ 報價含稅 -->
-    <div class="mn-head mn-m"><span>日期</span><span>款別</span><span style="text-align:right">未稅（元）</span><span style="text-align:right">含稅（元）</span><span style="text-align:right">佔總額</span><span></span></div>
+    <div class="mn-head mn-m"><span>日期</span><span>款別</span><span style="text-align:right">未稅（元）</span><span style="text-align:right">含稅（元）</span><span style="text-align:right">佔總額</span><span>已回款</span><span></span></div>
     <div id="mn-list" class="mn-m mn-f-list"></div>
     <div class="mn-tot mn-m" id="mn-tot">
       <!-- 2026-10-14 她選乙：「已收合計」改「已收」，跟「未收」、進度總表、Excel 同一套字 -->
       <div class="mn-tot-row"><span>已請款</span><span class="mn-tv mn-f-paid-u" id="mn-paid-u">—</span><span class="mn-tv mn-f-paid" id="mn-paid">—</span><span class="mn-tp mn-f-paid-p" id="mn-paid-p">—</span><span></span></div>
       <div class="mn-tot-row"><span>未請款</span><span class="mn-tv mn-f-unpaid-u" id="mn-unpaid-u">—</span><span class="mn-tv mn-f-unpaid" id="mn-unpaid">—</span><span class="mn-tp mn-f-unpaid-p" id="mn-unpaid-p">—</span><span></span></div>
+      <!-- 2026-12-03（她 Q3 甲）：已回款＝有勾的加總；未回款＝已請款 − 已回款（還沒請款的不算） -->
+      <div class="mn-tot-row mn-tot-recv mn-tot-rv1"><span>已回款</span><span class="mn-tv mn-f-recv-u">—</span><span class="mn-tv mn-f-recv">—</span><span class="mn-tp mn-f-recv-p">—</span><span></span></div>
+      <div class="mn-tot-row mn-tot-recv mn-tot-rv2"><span>未回款</span><span class="mn-tv mn-f-unrecv-u">—</span><span class="mn-tv mn-f-unrecv">—</span><span class="mn-tp mn-f-unrecv-p">—</span><span></span></div>
     </div>
     <!-- 2026-10-12（她選 I 甲）：報價／回款說明 —— 自己打字，Excel「報價／回款說明」那欄印這段 -->
     <div class="fg mn-m" style="margin-top:10px">
@@ -2137,12 +2162,14 @@ function payAmounts(p){
  * 業務、狀態照舊在案場。案場標題列的金額＝各區＋未分區加起來，只能看。 */
 function recMoney(r){ const m=r&&r.金額; return (m&&typeof m==='object')?m:null; }
 function moneyInfoOf(c){
-  if(!caseIsYuan(c))return {untax:null,tax:null,paid:0,unpaid:null,paidU:0,unpaidU:null,n:0};
+  if(!caseIsYuan(c))return {untax:null,tax:null,paid:0,unpaid:null,paidU:0,unpaidU:null,recv:0,recvU:0,unrecv:0,unrecvU:0,n:0};
   var pays=Array.isArray(c.應收帳款)?c.應收帳款.filter(Boolean):[];
-  var paid=0, paidU=0;
-  pays.forEach(function(p){ var a=payAmounts(p); paid+=a.t||0; paidU+=a.u||0; });
+  var paid=0, paidU=0, recv=0, recvU=0;
+  pays.forEach(function(p){ var a=payAmounts(p); paid+=a.t||0; paidU+=a.u||0; if(p.已回款){ recv+=a.t||0; recvU+=a.u||0; } });
   var untax=yuanOf(c.未稅), tax=yuanOf(c.含稅);
-  return {untax:untax,tax:tax,paid:paid,unpaid:tax===null?null:tax-paid,paidU:paidU,unpaidU:untax===null?null:untax-paidU,n:pays.length};
+  /* 2026-12-03：已回款＝有勾的；未回款＝已請款 − 已回款 */
+  return {untax:untax,tax:tax,paid:paid,unpaid:tax===null?null:tax-paid,paidU:paidU,unpaidU:untax===null?null:untax-paidU,
+    recv:recv,recvU:recvU,unrecv:paid-recv,unrecvU:paidU-recvU,n:pays.length};
 }
 /* Excel「報價／回款說明」（2026-11-12）：案場上的（未分區）＋每一區自己的說明，一區一行 */
 function caseNoteAll(proj){
@@ -2159,7 +2186,9 @@ function caseMoneyInfo(proj){
   const sum=k=>parts.reduce((a,p)=>p[k]===null?a:(a===null?0:a)+p[k],null);
   const untax=sum('untax'), tax=sum('tax');
   const paid=parts.reduce((a,p)=>a+(p.paid||0),0), paidU=parts.reduce((a,p)=>a+(p.paidU||0),0), n=parts.reduce((a,p)=>a+p.n,0);
-  return {untax:untax,tax:tax,paid:paid,unpaid:tax===null?null:tax-paid,paidU:paidU,unpaidU:untax===null?null:untax-paidU,n:n};
+  const recv=parts.reduce((a,p)=>a+(p.recv||0),0), recvU=parts.reduce((a,p)=>a+(p.recvU||0),0);
+  return {untax:untax,tax:tax,paid:paid,unpaid:tax===null?null:tax-paid,paidU:paidU,unpaidU:untax===null?null:untax-paidU,
+    recv:recv,recvU:recvU,unrecv:paid-recv,unrecvU:paidU-recvU,n:n};
 }
 function caseMoneyInfoOld(proj){
   var c=caseOf(proj);
@@ -2606,6 +2635,7 @@ function cfgDel(key,idx){
   if(!confirm(cfgDelMsg(key,val)))return;
   if((cfg[key]||[])[idx]!==val)return;   /* 問的時候清單被別台改過 → 不刪錯一列 */
   cfg[key].splice(idx,1);
+  if(key==='案場')_cfgCaseAdds.delete(val);   /* 2026-12-03：剛加還沒確認的又被刪 → 不要再留住它 */
   markCfgAuthoritative();   // 刪除是明確意圖 → 這次用本機版本覆蓋雲端，不做聯集（否則刪完會被補回來）
   saveCfg();renderCfgLists();updateDataLists();
 }
@@ -2779,6 +2809,7 @@ function cfgEditSave(key,idx){
 }
 function cfgCommitRename(key,idx,oldV,newV,alsoRecords){
   cfg[key][idx]=newV;
+  if(key==='案場'&&_cfgCaseAdds.has(oldV)){_cfgCaseAdds.delete(oldV);_cfgCaseAdds.add(newV);}   /* 2026-12-03：剛加的改名 → 留新名字 */
   /* 沒有「一起更新」的選項了（10-06 5甲），alsoRecords 一定是 true */
   // 改名＝明確意圖，這次用本機版本覆蓋雲端，否則舊名字會被聯集補回來
   markCfgAuthoritative();
@@ -4052,16 +4083,20 @@ function payBoxHtml(c){
   const pays=Array.isArray(c.應收帳款)?c.應收帳款.filter(Boolean):[];
   if(!pays.length)return '';
   const mi=moneyInfoOf(c);
-  const row=(a,b,u,t,p,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'>'+(b===null?'<td colspan="2">'+a+'</td>':'<td>'+a+'</td><td>'+b+'</td>')
-    +'<td class="r">'+u+'</td><td class="r">'+t+'</td><td class="r">'+p+'</td></tr>';
+  /* 2026-12-03（她 Q4 甲）：最右多一欄「回款」—— 有勾 ✓（滑鼠停著看回款日期）、沒勾「未回」；合計下面多「未回款」 */
+  const row=(a,b,u,t,p,cls,rc)=>'<tr'+(cls?' class="'+cls+'"':'')+'>'+(b===null?'<td colspan="2">'+a+'</td>':'<td>'+a+'</td><td>'+b+'</td>')
+    +'<td class="r">'+u+'</td><td class="r">'+t+'</td><td class="r">'+p+'</td><td class="mm-pay-rc">'+(rc||'')+'</td></tr>';
   let h='<div class="mm-paybox"><div class="mm-pay-ttl">請款狀況</div><table class="mm-paytbl">'
-    +'<tr><th>日期</th><th>款別</th><th class="r">未稅</th><th class="r">含稅</th><th class="r">％</th></tr>';
+    +'<tr><th>日期</th><th>款別</th><th class="r">未稅</th><th class="r">含稅</th><th class="r">％</th><th class="mm-pay-rc">回款</th></tr>';
   pays.forEach(p=>{ const a=payAmounts(p);
-    h+=row(esc(fmtLogDate(p.日期)||'—'),esc(p.款別||''),fmtYuan(a.u),fmtYuan(a.t),a.t===null?'—':pctText(a.t,mi.tax),''); });
+    /* 她 12-03 Q1 甲：打勾的後面直接寫回款日期（✓ 02/25），沒填日期就只有 ✓ */
+    const rc=p.已回款?'<span class="mm-rc-ok" title="'+esc(p.回款日期?'回款日期 '+fmtLogDate(p.回款日期):'已回款')+'">✓'+(p.回款日期?'<span class="mm-rc-d"> '+esc(fmtLogDate(p.回款日期))+'</span>':'')+'</span>':'<span class="mm-rc-no">未回</span>';
+    h+=row(esc(fmtLogDate(p.日期)||'—'),esc(p.款別||''),fmtYuan(a.u),fmtYuan(a.t),a.t===null?'—':pctText(a.t,mi.tax),'',rc); });
   h+=row('已請款',null,fmtYuan(mi.paidU),fmtYuan(mi.paid),pctText(mi.paid,mi.tax),'mm-pay-sum');
   h+=row('未請款',null,mi.unpaidU===null?'—':fmtYuan(mi.unpaidU),mi.unpaid===null?'—':fmtYuan(mi.unpaid),mi.unpaid===null?'—':pctText(mi.unpaid,mi.tax),'mm-pay-un');
+  h+=row('未回款',null,fmtYuan(mi.unrecvU),fmtYuan(mi.unrecv),pctText(mi.unrecv,mi.tax),'mm-pay-unrc');
   const memo=String(c.說明!==undefined?c.說明:(c.報價回款說明||'')).trim();
-  if(memo)h+='<tr><td colspan="5" class="mm-pay-memo">說明：'+esc(memo).replace(/\n/g,'<br>')+'</td></tr>';
+  if(memo)h+='<tr><td colspan="6" class="mm-pay-memo">說明：'+esc(memo).replace(/\n/g,'<br>')+'</td></tr>';
   return h+'</table></div>';
 }
 /* 編輯框的「📥 下載這個區域的照片」：用編輯框**現在**的內容（剛加還沒存的也算）
@@ -4300,6 +4335,18 @@ function _mergeCfg(mine,cloud){
   });
   return out;
 }
+/* ══ 新案場要進系統設定的案場清單（2026-12-03 她發現：紀錄 63 個案場、設定只有 16 個）══
+ * 存檔把新案場 push 進 cfg.案場 → fbSave 寫 records 時，Firebase 會馬上把整包雲端送回來（即時同步），
+ * 以前 applyRemote 直接用雲端 cfg 整份換掉 → 到 pushCfg 時新案場已經不在，雲端清單從 10-16 起一直沒長。
+ * 現在：這台剛加、還沒確認寫進雲端的案場記在 _cfgCaseAdds；雲端 cfg 進來時把它們留住，雲端已經有了才放掉。 */
+var _cfgCaseAdds=new Set();
+function cfgKeepCaseAdds(nc){
+  if(!_cfgCaseAdds.size)return nc;
+  const list=Array.isArray(nc.案場)?nc.案場.slice():[];
+  _cfgCaseAdds.forEach(n=>{ if(list.indexOf(n)<0)list.push(n); });
+  nc.案場=list;
+  return nc;
+}
 async function pushCfg(authoritative){
   if(!window._fbSetPath)return;
   if(!authoritative&&window._fbGetPath){
@@ -4315,7 +4362,10 @@ async function pushCfg(authoritative){
       }
     }catch(e){console.warn('讀雲端 cfg 失敗，改為直接寫入:',e)}
   }
+  const sent=new Set(cfg.案場||[]);
   await window._fbSetPath('cfg',cfg);
+  /* 寫成功了 → 這次送上去的新案場不用再留（2026-12-03） */
+  _cfgCaseAdds.forEach(n=>{ if(sent.has(n))_cfgCaseAdds.delete(n); });
 }
 
 // ============================================================
@@ -4535,7 +4585,7 @@ async function initFb(){
       // 判斷方式：同一筆的 updatedAt 本機比雲端新 ＝ 這台改過但沒送出去。
       const _rescued=rescueLocalNewer();
       if(_rescued){setTimeout(()=>{toast('找回 '+_rescued+' 筆還沒上傳的資料，正在補傳…','s');fbSave()},300)}
-      if(data.cfg&&Object.keys(data.cfg).length){cfg={...buildDefaultCfg(),...data.cfg};ensureStatusOptions();saveCfgLocal()}
+      if(data.cfg&&Object.keys(data.cfg).length){cfg=cfgKeepCaseAdds({...buildDefaultCfg(),...data.cfg});ensureStatusOptions();saveCfgLocal()}
       saveLocal();setSyncIcon('ok');
       /* 上次有照片沒推上去（2026-10-02）→ 補推 */
       if(Object.keys(_pendingFull).length||Object.keys(_pendingThumb).length)setTimeout(()=>fbSave(),400);
@@ -4581,7 +4631,7 @@ function applyRemote(data){
     _lastPushed=cloudSnap;
   }
   if(data.cfg&&Object.keys(data.cfg).length){
-    const nc={...buildDefaultCfg(),...data.cfg};
+    const nc=cfgKeepCaseAdds({...buildDefaultCfg(),...data.cfg});
     if(JSON.stringify(nc)!==JSON.stringify(cfg)){
       cfg=nc;ensureStatusOptions();saveCfgLocal();changed=true;
     }
@@ -4902,6 +4952,7 @@ function openExportPicker(){
   xpTax=true; xpUntax=false;   /* 2026-10-13 她指定：預設只勾含稅 */
   xpPh=false;               /* 含施工照片（2026-10-05 第五批）：每次打開預設不勾 */
   xpPaid=true; xpUnpaid=false;   /* 2026-10-14 她指定：已收／未收各一個勾選，預設只勾已收 */
+  xpRecv=true;              /* 2026-12-03（她 Q5）：已回款／未回款一個勾選，預設勾 */
   xpMan0=false;             /* 2026-10-16 她指定：出工數未填寫或=0，預設改「不列印」（10-14 是列印） */
   renderExportPicker();
   renderExportExtra();      /* 部門／日期區間／工作狀態（2026-09-20） */
@@ -4927,6 +4978,7 @@ var xpAct = true, xpApx = true;   /* 匯出的金額欄（2026-10-02 第三批�
 var xpTax = true, xpUntax = false;   /* 含稅／未稅（2026-10-13）：兩個都勾＝兩行都印；都不勾＝沒有金額欄 */
 var xpPh = false;                 /* 含施工照片（2026-10-05 第五批，她選甲＝另開「施工照片」分頁） */
 var xpPaid = true, xpUnpaid = false;   /* 已收／未收（2026-10-14）：報價一律印；已收、未收照勾選 */
+var xpRecv = true;                /* 已回款／未回款（2026-12-03） */
 var xpMan0 = false;               /* 進場施工出工數未填寫或=0 要不要印「（出工 0）」（2026-10-14；10-16 預設改不列印） */
 function xpOptions(){
   var data = getFiltered(xpDeptCode);
@@ -4995,6 +5047,7 @@ function renderExportExtra(keepDates){
     + '</div><div class="xp-chips" style="margin-top:4px">'
     + '<label class="xp-chk"><input type="checkbox" id="xp-paid"' + (xpPaid ? ' checked' : '') + ' onchange="xpPaid=this.checked">已請款</label>'
     + '<label class="xp-chk"><input type="checkbox" id="xp-unpaid"' + (xpUnpaid ? ' checked' : '') + ' onchange="xpUnpaid=this.checked">未請款</label>'
+    + '<label class="xp-chk"><input type="checkbox" id="xp-recv"' + (xpRecv ? ' checked' : '') + ' onchange="xpRecv=this.checked">已回款／未回款</label>'
     + '</div></div>'
     /* 出工數（2026-10-14 她指定；10-16 改字「出工數未填寫或=0」、不列印移到前面、預設不列印）：畫面上 0 不顯示；Excel 由這裡選 */
     + '<div class="xp-grp"><b>出工數未填寫或=0</b><div class="xp-chips">'
@@ -5022,7 +5075,7 @@ function xpDateClear(){
 /* 匯出時真正套用的條件（exportExcel 會讀這一包） */
 function xpFilters(){
   var g = function(id){ var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
-  return { dept:xpDeptCode, statuses:[...xpStatus], from:g('xp-from'), to:g('xp-to'), act:!!xpAct, apx:!!xpApx, tax:!!xpTax, untax:!!xpUntax, paid:!!xpPaid, unpaid:!!xpUnpaid, man0:!!xpMan0, photos:!!xpPh };
+  return { dept:xpDeptCode, statuses:[...xpStatus], from:g('xp-from'), to:g('xp-to'), act:!!xpAct, apx:!!xpApx, tax:!!xpTax, untax:!!xpUntax, paid:!!xpPaid, unpaid:!!xpUnpaid, recv:!!xpRecv, man0:!!xpMan0, photos:!!xpPh };
 }
 function renderExportPicker(){
   const names=[...xpGroups.keys()].sort((a,b)=>(projOrderIdx(a)-projOrderIdx(b))||a.localeCompare(b,'zh-Hant',{numeric:true}));
@@ -6438,7 +6491,7 @@ function saveRecord(){
   /* 「＋ 新案場…」打的新名字 → 也加進系統設定的案場清單（2026-10-12：案場改成下拉後，清單沒有的下次就選不到） */
   if(!Array.isArray(cfg.案場))cfg.案場=[];
   const _newCase=_projNew&&cfg.案場.indexOf(proj)<0;   /* 2026-10-15：這次是「＋ 新增案場」新開的 → 存檔提示要講 */
-  if(cfg.案場.indexOf(proj)<0){cfg.案場.push(proj);saveCfgLocal();renderCfgLists()}
+  if(cfg.案場.indexOf(proj)<0){cfg.案場.push(proj);_cfgCaseAdds.add(proj);saveCfgLocal();renderCfgLists()}
   /* 「＋ 新增區域」多出來的每一塊 → 各自一筆工作項目（同一個案場、部門、執行者；什麼都沒填的塊不存） */
   let extra=0, upd=0, delN=0;
   [].forEach.call(document.querySelectorAll('#rg-extra .rg-extra'),b=>{
@@ -6647,7 +6700,8 @@ function mnFormSnapR(R){
   if(!R)return '';
   return JSON.stringify([mnF(R,'note').value,mnF(R,'untax').value,mnF(R,'tax').value,
     [].map.call(R.querySelectorAll('.mn-f-list .mn-row'),row=>
-      [row.querySelector('.mn-date').value,row.querySelector('.mn-kind').value,row.querySelector('.mn-pu').value,row.querySelector('.mn-pt').value].join('\u0001'))]);
+      [row.querySelector('.mn-date').value,row.querySelector('.mn-kind').value,row.querySelector('.mn-pu').value,row.querySelector('.mn-pt').value,
+       (row.querySelector('.mn-rcv')||{}).checked?'1':'',(row.querySelector('.mn-rdate')||{}).value||''].join('\u0001'))]);
 }
 function moneyFormSnap(){ return mnFormSnapR(mnRoot()); }
 /* 打未稅 → 含稅自動帶「未稅 × 1.05」（四捨五入到元），之後可以自己改含稅。
@@ -6713,6 +6767,13 @@ function mnPayTaxInput(el){
   renderMoneySum(mnRoot(el));
 }
 function mnPayDel(btn){ const R=mnRoot(btn); const row=btn.closest('.mn-row'); if(row)row.remove(); renderMoneySum(R); }
+/* 已回款勾選（2026-12-03）：勾 → 出現回款日期、空的帶今天；取消 → 日期收起來、清掉 */
+function mnRecvToggle(cb){
+  const row=cb.closest('.mn-row'); if(!row)return;
+  const d=row.querySelector('.mn-rdate');
+  if(d){ if(cb.checked){ d.hidden=false; if(!d.value)d.value=fnDate(); } else { d.hidden=true; d.value=''; } }
+  renderMoneySum(mnRoot(cb));
+}
 function addPayRow(p,R){
   p=p||{};
   R=R||mnRoot();
@@ -6729,6 +6790,9 @@ function addPayRow(p,R){
     +`<input type="text" class="fi mn-amt mn-pu" inputmode="numeric" autocomplete="off" placeholder="未稅（元）" aria-label="未稅（元）" value="${a.u===null?'':commas(a.u)}" oninput="mnPayUntaxInput(this)">`
     +`<input type="text" class="fi mn-amt mn-pt" inputmode="numeric" autocomplete="off" placeholder="含稅（元）" aria-label="含稅（元）" value="${a.t===null?'':commas(a.t)}" oninput="mnPayTaxInput(this)">`
     +`<span class="mn-pct">—</span>`
+    /* 2026-12-03（她 Q1 乙、Q2 乙）：已回款勾選（✕ 左邊）；勾了出現回款日期（預設今天，可改） */
+    +`<span class="mn-recv"><label title="已回款"><input type="checkbox" class="mn-rcv" aria-label="已回款"${p.已回款?' checked':''} onchange="mnRecvToggle(this)"><span class="mn-rlb">已回款</span></label>`
+    +`<input type="date" class="fi mn-rdate" aria-label="回款日期" title="回款日期" value="${esc(p.已回款?(p.回款日期||''):'')}"${p.已回款?'':' hidden'} onchange="renderMoneySum(mnRoot(this))"></span>`
     +`<button type="button" class="btn btn-g btn-icon btn-sm mn-del" title="刪除這筆請款" onclick="mnPayDel(this)">✕</button>`;
   list.appendChild(row);
   syncMnMode();   /* 新的這列也標出哪一格是算出來的（2026-10-14） */
@@ -6768,7 +6832,11 @@ function payRowsToArray(R){
     const pid=row.dataset.pid||('p_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6));
     row.dataset.pid=pid;
     /* 第六批起存 未稅／含稅；舊的「金額」不再寫（案場整份重寫，舊欄位自然不見） */
-    return {pid:pid,日期:d,款別:k,未稅:u.v===null?0:u.v,含稅:t.v===null?0:t.v};
+    const o={pid:pid,日期:d,款別:k,未稅:u.v===null?0:u.v,含稅:t.v===null?0:t.v};
+    /* 2026-12-03：有勾才寫 已回款／回款日期（沒勾的不寫，舊資料一樣是「沒勾」） */
+    const rc=row.querySelector('.mn-rcv');
+    if(rc&&rc.checked){ o.已回款=true; o.回款日期=(row.querySelector('.mn-rdate')||{}).value||''; }
+    return o;
   }).filter(Boolean);
 }
 /* 邊填邊算：每一筆的「佔總額」、已收合計、未收（＝含稅 − 已收），百分比都以含稅為分母。
@@ -6781,17 +6849,22 @@ function renderMoneySum(R){
   if(eb){eb.textContent=err;eb.classList.toggle('on',!!err)}
   const tax=yuanParse(mnF(R,'tax').value).v;
   const untax=yuanParse(mnF(R,'untax').value).v;
-  let paid=0, paidU=0;
+  let paid=0, paidU=0, recv=0, recvU=0;
   [].forEach.call(R.querySelectorAll('.mn-f-list .mn-row'),row=>{
     const u=yuanParse(row.querySelector('.mn-pu').value).v, a=yuanParse(row.querySelector('.mn-pt').value).v;
     if(a!==null)paid+=a;
     if(u!==null)paidU+=u;
+    const rc=row.querySelector('.mn-rcv');
+    if(rc&&rc.checked){ if(a!==null)recv+=a; if(u!==null)recvU+=u; }   /* 2026-12-03 已回款＝有勾的加總 */
     row.querySelector('.mn-pct').textContent=a===null?'—':pctText(a,tax);   /* 這一筆含稅 ÷ 報價含稅 */
   });
   const set=(k,v)=>{const e=mnF(R,k);if(e)e.textContent=v};
   set('paid-u',fmtYuan(paidU)); set('paid',fmtYuan(paid)); set('paid-p',pctText(paid,tax));
   set('unpaid-u',untax===null?'—':fmtYuan(untax-paidU));
   set('unpaid',tax===null?'—':fmtYuan(tax-paid)); set('unpaid-p',tax===null?'—':pctText(tax-paid,tax));
+  /* 2026-12-03（Q3 甲）：未回款＝已請款 − 已回款；％ 一樣以報價含稅為分母 */
+  set('recv-u',fmtYuan(recvU)); set('recv',fmtYuan(recv)); set('recv-p',pctText(recv,tax));
+  set('unrecv-u',fmtYuan(paidU-recvU)); set('unrecv',fmtYuan(paid-recv)); set('unrecv-p',pctText(paid-recv,tax));
   const list=mnF(R,'list');
   if(list&&!list.querySelector('.mn-row')&&!list.querySelector('.mn-empty')){
     list.insertAdjacentHTML('beforeend','<div class="mn-empty">還沒有請款，按右上「＋ 新增一筆請款」。</div>');
@@ -6806,7 +6879,7 @@ function renderMoneySum(R){
  * 每一塊打開時記一份快照（_snap0），存檔時只寫有改過的那幾塊 —— 沒動的區域不會多出空的金額資料。 */
 var _edMk=0;
 function mnFormHtml(){
-  const tot=(lb,k)=>'<div class="mn-tot-row"><span>'+lb+'</span><span class="mn-tv mn-f-'+k+'-u">—</span><span class="mn-tv mn-f-'+k+'">—</span><span class="mn-tp mn-f-'+k+'-p">—</span><span></span></div>';
+  const tot=(lb,k,cls)=>'<div class="mn-tot-row'+(cls?' '+cls:'')+'"><span>'+lb+'</span><span class="mn-tv mn-f-'+k+'-u">—</span><span class="mn-tv mn-f-'+k+'">—</span><span class="mn-tp mn-f-'+k+'-p">—</span><span></span></div>';
   return '<div class="mn-form ed-mn-blk">'
     +'<div class="ed-mn-hd"><b class="ed-mn-ttl"></b></div>'
     +'<div class="ed-mn-need">先到「內容」選區域</div>'
@@ -6817,9 +6890,9 @@ function mnFormHtml(){
       +'</div>'
       +'<div class="mn-err mn-f-err" role="alert"></div>'
       +'<div class="ed-mn-payhd"><label class="fl" style="margin-bottom:0">已請款</label><button type="button" class="btn btn-a btn-sm mn-f-add" onclick="addPayRow(null,mnRoot(this))">＋ 新增一筆請款</button></div>'
-      +'<div class="mn-head"><span>日期</span><span>款別</span><span style="text-align:right">未稅（元）</span><span style="text-align:right">含稅（元）</span><span style="text-align:right">佔總額</span><span></span></div>'
+      +'<div class="mn-head"><span>日期</span><span>款別</span><span style="text-align:right">未稅（元）</span><span style="text-align:right">含稅（元）</span><span style="text-align:right">佔總額</span><span>已回款</span><span></span></div>'
       +'<div class="mn-f-list"></div>'
-      +'<div class="mn-tot">'+tot('已請款','paid')+tot('未請款','unpaid')+'</div>'
+      +'<div class="mn-tot">'+tot('已請款','paid')+tot('未請款','unpaid')+tot('已回款','recv','mn-tot-recv mn-tot-rv1')+tot('未回款','unrecv','mn-tot-recv mn-tot-rv2')+'</div>'
       +'<div class="fg" style="margin-top:10px"><label class="fl">報價／請款說明</label><textarea class="fi mn-f-note" rows="2" placeholder="例：圖面報價；230 大廳地坪、573 標準層梯廳"></textarea></div>'
     +'</div></div>';
 }
@@ -7063,6 +7136,7 @@ async function exportExcel(projs,opt){
   /* 已收／未收（2026-10-14 她指定）：沒帶參數（舊的呼叫）＝兩段都印；出工 0 沒帶＝不印（2026-10-16 預設改不列印） */
   const xPaid=opt&&typeof opt.paid==='boolean'?opt.paid:true;
   const xUnpaid=opt&&typeof opt.unpaid==='boolean'?opt.unpaid:true;
+  const xRecv=opt&&typeof opt.recv==='boolean'?opt.recv:true;   /* 已回款／未回款（2026-12-03）：沒帶參數＝印 */
   const xMan0=opt&&typeof opt.man0==='boolean'?opt.man0:false;
   const showMoney=(act||apx)&&(xTax||xUntax);
   const amtX=n=>{ if(n===null||n===undefined)return '—'; const p=[]; if(act)p.push(fmtYuan(n)); if(apx)p.push(fmtWanApprox(n)); return p.join('　'); };
@@ -7076,6 +7150,10 @@ async function exportExcel(projs,opt){
     if(mi.n){
       if(xPaid)block('已請款',[xTax?'含稅 '+amtX(mi.paid)+'（'+pctText(mi.paid,mi.tax)+'）':'',xUntax?'未稅 '+amtX(mi.paidU):'']);
       if(xUnpaid)block('未請款',[xTax?'含稅 '+(mi.unpaid===null?'—':amtX(mi.unpaid)+'（'+pctText(mi.unpaid,mi.tax)+'）'):'',xUntax?'未稅 '+(mi.unpaidU===null?'—':amtX(mi.unpaidU)):'']);
+      if(xRecv){
+        block('已回款',[xTax?'含稅 '+amtX(mi.recv)+'（'+pctText(mi.recv,mi.tax)+'）':'',xUntax?'未稅 '+amtX(mi.recvU):'']);
+        block('未回款',[xTax?'含稅 '+amtX(mi.unrecv)+'（'+pctText(mi.unrecv,mi.tax)+'）':'',xUntax?'未稅 '+amtX(mi.unrecvU):'']);
+      }
     }
     return L.join('\n');
   };
