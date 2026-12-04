@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>石御石材工程管理系統（測試版）</title>
 <!-- ══ 版本標記 ══ 每次部署都要同步更新根目錄 version.json 的 apps.portal（部署前跑 scripts/check-version.js 會自動核對，不一致會擋下） -->
-<script>window.APP_VERSION='2026-12-01.1';window.APP_KEY='portal';</script>
+<script>window.APP_VERSION='2026-12-04.1';window.APP_KEY='portal';</script>
 <style>
 :root{
   --primary:#1a3a5c;--primary-l:#2563aa;--primary-d:#0f2440;
@@ -696,9 +696,9 @@ footer .ver{color:var(--text-light);margin-top:4px;font-size:11px}
 
         <!-- 2026-10-06 進—瑪正式上線：卡片一直顯示（原本 10-02 起只在 G 槽出現） -->
         <a class="app-card" data-app="dtp_mm" data-base-url="../dtp-mm/index.html" href="../dtp-mm/index.html">
-          <h3>進度表—<span class="dept-mm">瑪摩工程</span><span class="card-new">新增</span></h3>   <!-- 2026-10-06 她指定紅底白字標籤；進—瑪頁首的「初版」上線時拿掉 -->
+          <h3>進度表—<span class="dept-mm">瑪摩工程</span></h3>   <!-- 2026-12-04 她 Q3 甲：「新增」紅底標籤拿掉（10-06 加的） -->
           <p class="desc" title="報價→施工→收款；案場狀態、報價金額、已收帳款、出工數與施工照片">報價→施工→收款；案場狀態、報價金額、已收帳款、出工數與施工照片</p>
-          <div class="meta"><div class="dot"></div>新增<span>·</span>瑪摩石工程事業處主用</div>
+          <div class="meta"><div class="dot"></div>已上線<span>·</span>瑪摩石工程事業處主用</div>   <!-- 2026-12-04 她 Q3 甲：新增 → 已上線，跟其他卡片一致 -->
           <div class="enter-btn" aria-label="進入系統" title="進入系統">→</div>
         </a>
 
@@ -1959,7 +1959,7 @@ document.addEventListener('DOMContentLoaded', portalTrkStart);
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
-import { getDatabase, ref, set, get, onValue, update, remove } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
+import { getDatabase, ref, set, get, onValue, update, remove, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -2004,6 +2004,28 @@ window._fbSet = async (path, data) => {
   try { await authReady; await set(ref(db, 'portal/'+path), data); setSync('ok','已同步'); }
   catch(e){ console.error(e); setSync('err','同步失敗'); }
 };
+/* ══ 線上名單（2026-12-03 她選甲：只給推上線前查，同事畫面看不到；Q1 姓名＋哪一支＋幾點開＋手機／電腦；Q2 關掉就刪、不留紀錄）══
+ * 開著頁面 → presence/<這個分頁的編號> 寫一筆；關分頁、關瀏覽器、斷網 → Firebase 伺服器自動刪（onDisconnect）。
+ * 登入者從入口的 portal_v1 讀；換人／登出每 20 秒跟著改。G 槽本機預覽（file://）不記。查詢：000_Agent/scripts/who-is-online.js */
+(function(){
+  try{
+    if(location.protocol==='file:')return;
+    const APP='portal';
+    const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    const ua=navigator.userAgent||'';
+    const dev=(/Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua)))?'手機':'電腦';
+    const who=()=>{try{const p=JSON.parse(localStorage.getItem('portal_v1')||'null');return (p&&p.currentUser&&p.currentUser.name)||''}catch(e){return ''}};
+    const pr=ref(db,'presence/'+sid);
+    let cur='', on=false;   /* ''＝還沒寫過任何東西（沒登入就打開 → 不送多餘的刪除） */
+    const sync=()=>{ if(!on)return; const n=who(); if(n===cur)return; cur=n;
+      (n?set(pr,{name:n,app:APP,device:dev,since:serverTimestamp()}):set(pr,null)).catch(()=>{}); };
+    authReady.then(()=>{
+      onValue(ref(db,'.info/connected'),s=>{ on=s.val()===true; if(!on)return; cur='';
+        onDisconnect(pr).remove().then(sync).catch(()=>{}); });
+      setInterval(sync,20000);
+    });
+  }catch(e){}
+})();
 window._fbWatch = (path, cb) => {
   /* onValue 是「掛監聽」不是「拿 Promise」，所以要等驗證完成再掛 ——
      直接掛的話，規則收緊後第一次連線就會被拒，而且不會自己重試。 */

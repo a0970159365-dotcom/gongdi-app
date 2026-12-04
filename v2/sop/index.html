@@ -10,7 +10,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>查檢表—標準作業</title>
   <!-- ══ 版本標記 ══ 每次部署都要同步更新根目錄 version.json 的 apps.sop（部署前跑 scripts/check-version.js 會自動核對，不一致會擋下） -->
-  <script>window.APP_VERSION='2026-11-26.1';window.APP_KEY='sop';</script>
+  <script>window.APP_VERSION='2026-12-03.2';window.APP_KEY='sop';</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
   <style>
     *{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
@@ -553,6 +553,31 @@
       }
     })();
     window._authReady = _authReady;
+    /* ══ 線上名單（2026-12-03 她選甲：只給推上線前查，同事畫面看不到；Q1 姓名＋哪一支＋幾點開＋手機／電腦；Q2 關掉就刪、不留紀錄）══
+     * 開著頁面 → presence/<這個分頁的編號> 寫一筆；關分頁、關瀏覽器、斷網 → Firebase 伺服器自動刪（onDisconnect）。
+     * 登入者從入口的 portal_v1 讀；換人／登出每 20 秒跟著改。G 槽本機預覽（file://）不記。查詢：000_Agent/scripts/who-is-online.js */
+        (function(){
+      try{
+        if(location.protocol==='file:')return;
+        var APP='sop';
+        var sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+        var ua=navigator.userAgent||'';
+        var dev=(/Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua)))?'手機':'電腦';
+        var who=function(){try{var p=JSON.parse(localStorage.getItem('portal_v1')||'null');return (p&&p.currentUser&&p.currentUser.name)||''}catch(e){return ''}};
+        /* 每個 _db.ref 都先等匿名登入（anon-auth B11 的寫法） */
+        var prP=_authReady.then(function(){ return _db.ref('presence/'+sid); });
+        var conP=_authReady.then(function(){ return _db.ref('.info/connected'); });
+        var pr=null, cur='', on=false;   /* ''＝還沒寫過任何東西（沒登入就打開 → 不送多餘的刪除） */
+        var sync=function(){ if(!on||!pr)return; var n=who(); if(n===cur)return; cur=n;
+          var p=n?pr.set({name:n,app:APP,device:dev,since:firebase.database.ServerValue.TIMESTAMP}):pr.remove();
+          if(p&&p.catch)p.catch(function(){}); };
+        prP.then(function(r){ pr=r; return conP; }).then(function(con){
+          con.on('value',function(s){ on=s.val()===true; if(!on)return; cur='';
+            pr.onDisconnect().remove().then(sync).catch(function(){}); });
+          setInterval(sync,20000);
+        }).catch(function(){});
+      }catch(e){}
+    })();
     window._sopSet    = function(p,d){ if(window._LOCAL_PREVIEW) return Promise.resolve();   /* 2026-09-18 本機預覽 */ return _authReady.then(function(){ return _db.ref('sop/'+p).set(d); }); };
     window._sopGet    = function(p){ return _authReady.then(function(){ return _db.ref('sop/'+p).once('value'); }).then(function(s){ return s.exists()?s.val():null; }); };
     window._sopRemove = function(p){ if(window._LOCAL_PREVIEW) return Promise.resolve();   /* 2026-09-18 本機預覽 */ return _authReady.then(function(){ return _db.ref('sop/'+p).remove(); }); };

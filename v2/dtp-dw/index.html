@@ -9,7 +9,7 @@
 <!-- ══ 版本標記 ══ 每次部署都要同步更新根目錄 version.json 的 apps.dtp（部署前跑 scripts/check-version.js 會自動核對，不一致會擋下） -->
 <!-- APP_VIEW_ALL＝這支 App 的紀錄全公司都看得到（2026-08-19 用戶決定：圖面進度所有人都要能看）。
      只影響「看得到什麼」，改不改得動仍照入口角色的編輯範圍判斷。 -->
-<script>window.APP_VERSION='2026-11-18.1';window.APP_KEY='dtp';window.APP_VIEW_ALL=true;</script>
+<script>window.APP_VERSION='2026-12-04.1';window.APP_KEY='dtp';window.APP_VIEW_ALL=true;</script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
 :root{--primary:#4c1d95;--primary-l:#6d28d9;--accent:#c2560a;--success:#16a34a;--danger:#dc2626;--warning:#ca8a04;--bg:#f5f3fb;--border:#cbd5e1;--text:#1e293b;--muted:#64748b}
@@ -1620,6 +1620,14 @@ function _mergeCfg(mine,cloud){
   });
   return out;
 }
+/* ══ 設定清單不被即時同步蓋掉（2026-12-04 她 Q1 甲：進—瑪／進—專／進—圖一起修）══
+ * 12-03 先修了進—瑪「新增紀錄打新案場」；12-04 測出「系統設定改名＋一起更新紀錄」三支都會：
+ * 同一次存檔紀錄和設定都變 → 寫紀錄時雲端馬上回傳整包 → applyRemote 整份換掉設定 → 新名字沒寫上去、清單回到舊名字。
+ * 通用做法：記住「上次確認跟雲端一致」的設定（_cfgSynced）；手上的跟它不同＝有還沒寫上去的變動 → 雲端回傳時先留住手上的，
+ * pushCfg 寫上去之後才更新 _cfgSynced。不管從哪條路改設定（改名、刪除、排序、新增、自動補）都適用。 */
+var _cfgSynced=null;
+function cfgMarkSynced(){ _cfgSynced=JSON.stringify(cfg); }
+function cfgHasLocalChange(){ return _cfgSynced!==null&&JSON.stringify(cfg)!==_cfgSynced; }
 async function pushCfg(authoritative){
   if(!window._fbSetPath)return;
   if(!authoritative&&window._fbGetPath){
@@ -1635,7 +1643,9 @@ async function pushCfg(authoritative){
       }
     }catch(e){console.warn('讀雲端 cfg 失敗，改為直接寫入:',e)}
   }
+  const _sentJ=JSON.stringify(cfg);
   await window._fbSetPath('cfg',cfg);
+  _cfgSynced=_sentJ;   /* 2026-12-04：寫上去了 → 這份就是雲端現在的樣子 */
 }
 
 // ============================================================
@@ -1803,7 +1813,7 @@ async function initFb(){
       // 判斷方式：同一筆的 updatedAt 本機比雲端新 ＝ 這台改過但沒送出去。
       const _rescued=rescueLocalNewer();
       if(_rescued){setTimeout(()=>{toast('找回 '+_rescued+' 筆還沒上傳的資料，正在補傳…','s');fbSave()},300)}
-      if(data.cfg&&Object.keys(data.cfg).length){cfg={...buildDefaultCfg(),...data.cfg};ensureStatusOptions();saveCfgLocal()}
+      if(data.cfg&&Object.keys(data.cfg).length){cfg={...buildDefaultCfg(),...data.cfg};ensureStatusOptions();saveCfgLocal();cfgMarkSynced()}
       saveLocal();setSyncIcon('ok');
     }else{
       loadLocal();
@@ -1846,9 +1856,13 @@ function applyRemote(data){
     _lastPushed=cloudSnap;
   }
   if(data.cfg&&Object.keys(data.cfg).length){
-    const nc={...buildDefaultCfg(),...data.cfg};
-    if(JSON.stringify(nc)!==JSON.stringify(cfg)){
-      cfg=nc;ensureStatusOptions();saveCfgLocal();changed=true;
+    /* 2026-12-04：手上有還沒寫上去的設定變動 → 先留住手上的（等 pushCfg 寫上去），不要被這份回傳蓋掉 */
+    if(!cfgHasLocalChange()){
+      const nc={...buildDefaultCfg(),...data.cfg};
+      if(JSON.stringify(nc)!==JSON.stringify(cfg)){
+        cfg=nc;ensureStatusOptions();saveCfgLocal();changed=true;
+      }
+      cfgMarkSynced();
     }
   }
   if(!changed)return;
@@ -3095,8 +3109,12 @@ function saveRecord(){
   if(old&&(old.案場||'')!==proj)delete r.順序;
   if(id){const i=records.findIndex(x=>x.id===id);if(i>=0)records[i]=r;else records.push(r)}
   else records.push(r);
+  /* 2026-12-04 她 Q2 甲：自己打的新案場也加進系統設定的案場清單（跟進—瑪一樣），之後下拉選得到、排序排得到 */
+  if(!Array.isArray(cfg['案場']))cfg['案場']=[];
+  const _newCase=cfg['案場'].indexOf(proj)<0;
+  if(_newCase){cfg['案場'].push(proj);saveCfgLocal();if(typeof renderCfgLists==='function')renderCfgLists();}
   fbSave();renderMain();renderHistory();updateFilters();updateDataLists();closeEdit(true);   // 已存檔 → 直接關（2026-09-20）
-  toast('已儲存 ✓','s');
+  toast(_newCase?'✅已儲存「'+proj+'」，並存入系統設定案場清單':'已儲存 ✓','s');
 }
 function delRecord(){
   if(!requireDelete())return;
@@ -4098,7 +4116,7 @@ function trkSetData(app, d) { TRK.data[app] = d; if (TRK.err) delete TRK.err[app
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
-import { getDatabase, ref, set, get, onValue, update } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
+import { getDatabase, ref, set, get, onValue, update, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 const firebaseConfig = {
   apiKey: "AIzaSyAZ4knkPs9CTPJCECx01QHQLqfc5nE0S_Q",
@@ -4147,6 +4165,28 @@ window._fbGetPath = async (path) => { await authReady; const s = await get(ref(d
 /* onValue 是「掛監聽」不是「拿 Promise」→ 要等驗證完成再掛，否則規則收緊後第一次連線就被拒 */
 /* 2026-09-11：onValue 原本只傳了成功回呼 —— 讀取被拒時整個靜悄悄，
    畫面停在舊資料、使用者完全不知道。補上錯誤回呼。 */
+/* ══ 線上名單（2026-12-03 她選甲：只給推上線前查，同事畫面看不到；Q1 姓名＋哪一支＋幾點開＋手機／電腦；Q2 關掉就刪、不留紀錄）══
+ * 開著頁面 → presence/<這個分頁的編號> 寫一筆；關分頁、關瀏覽器、斷網 → Firebase 伺服器自動刪（onDisconnect）。
+ * 登入者從入口的 portal_v1 讀；換人／登出每 20 秒跟著改。G 槽本機預覽（file://）不記。查詢：000_Agent/scripts/who-is-online.js */
+(function(){
+  try{
+    if(location.protocol==='file:')return;
+    const APP='dtp';
+    const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    const ua=navigator.userAgent||'';
+    const dev=(/Mobi|Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua)))?'手機':'電腦';
+    const who=()=>{try{const p=JSON.parse(localStorage.getItem('portal_v1')||'null');return (p&&p.currentUser&&p.currentUser.name)||''}catch(e){return ''}};
+    const pr=ref(db,'presence/'+sid);
+    let cur='', on=false;   /* ''＝還沒寫過任何東西（沒登入就打開 → 不送多餘的刪除） */
+    const sync=()=>{ if(!on)return; const n=who(); if(n===cur)return; cur=n;
+      (n?set(pr,{name:n,app:APP,device:dev,since:serverTimestamp()}):set(pr,null)).catch(()=>{}); };
+    authReady.then(()=>{
+      onValue(ref(db,'.info/connected'),s=>{ on=s.val()===true; if(!on)return; cur='';
+        onDisconnect(pr).remove().then(sync).catch(()=>{}); });
+      setInterval(sync,20000);
+    });
+  }catch(e){}
+})();
 window._fbWatch = (cb) => { authReady.then(() => onValue(ref(db, 'dtp'),
   (s) => { try { cb(s.exists() ? s.val() : null); } catch (e) { console.warn('watch callback error:', e); } },
   (err) => { console.error('雲端讀取失敗：', err); try { window._cloudErrBar && window._cloudErrBar(err); } catch(e3){} })); };
